@@ -3,6 +3,7 @@ FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY package.json server.js bot.js persist.js ./
+COPY leaderboard ./leaderboard
 COPY public ./public
 # Games in progress are saved here at the start of every turn and restored after a restart. Mount a named volume
 # on /data (see README) to keep them across updates too. The folder belongs to node, so a new volume is writable.

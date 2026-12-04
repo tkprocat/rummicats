@@ -56,6 +56,17 @@ volumes:
 Saving only happens when `DATA_DIR` is set; the image sets it to `/data`. To try it outside Docker, run
 `DATA_DIR=./data npm start`. If a save file can't be read, that game is skipped with a warning and the rest load.
 
+## Leaderboard
+
+The lobby shows the **🏆 leaderboard**: the top 10 players of all time, with games played, wins, total score and
+average score per game. Players are matched by name (ignoring capitals and spaces), so use the same name each time.
+Only games with at least two people count; bots and players who left the name blank never get a row.
+Scoring is standard Rummikub: the winner scores the points left in everyone else's paws, and everyone else loses
+the points left in their own. When nobody can play, the lowest hand wins the difference to each other hand.
+
+Results are kept with the saved games, in `results.jsonl` in `DATA_DIR` (one finished game per line, with the time it
+was played). Without `DATA_DIR`, the leaderboard starts empty again after every restart.
+
 ## Bots and spectators
 
 In the lobby, the host can fill empty seats with **🤖 bots** (✕ on a bot's chip removes it). Anyone in the lobby
@@ -129,6 +140,7 @@ node --test
 
 - `server.js`: HTTP server, rooms, turn handling (Server-Sent Events push state to players and spectators)
 - `bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
+- `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
 - `public/rules.js`: tile set and rule checks, shared by server and browser
 - `public/index.html`, `style.css`: the page and its look
 - `public/js/`: the game client, as plain ES modules (no build step). `app.js` is the entry point: game state,
@@ -140,6 +152,7 @@ node --test
   - `theme.js`: normal/Halloween/Christmas themes and the pokeable decorations; `snow.js`: the Christmas snow
   - `win.js`: the winner popup and confetti
   - `notify.js`: your-turn browser notifications
+  - `leaderboard.js`: the lobby's leaderboard table
   - `chat.js`: the chat panel, its resizing and the emoji picker
   - `roomRules.js`: the 📜 Rules dropdown, with the timers picked for the room
   - `dom.js`: tiny shared helpers (`$`, settings storage)
@@ -147,6 +160,7 @@ node --test
 - `test/replay.test.js`: rule tests (Node's built-in test runner, no dependencies)
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
+- `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 
 ## License

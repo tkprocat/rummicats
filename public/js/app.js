@@ -17,6 +17,7 @@ import { initTheme } from './theme.js';
 import { renderWin, initWin } from './win.js';
 import { renderPlayers } from './players.js';
 import { renderLobby, initLobby } from './lobby.js';
+import { loadLeaderboard } from './leaderboard.js';
 import { initNotify, notifyTurn } from './notify.js';
 import { initChat, renderChat } from './chat.js';
 import { renderRules } from './roomRules.js';
@@ -59,6 +60,7 @@ function showLobbyError(msg) {
   $('game').classList.add('hidden');
   $('lobby').classList.remove('hidden');
   $('lobbyErr').textContent = msg;
+  loadLeaderboard();
 }
 
 // ---- Drawing ----
@@ -144,6 +146,7 @@ setRedraw(render);
 initTurn();
 initPaws(render);
 initLobby(connect);
+loadLeaderboard();
 initTheme();
 initCompact(render);
 initWin();

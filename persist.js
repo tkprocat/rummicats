@@ -11,7 +11,7 @@ const FILE = /^[A-Z]{4}\.json$/; // room codes are 4 capital letters, chosen by 
 // The parts of a room worth keeping. Connections, timers and the turn in progress (draft) are left out; people
 // and the host are saved as their tokens, so they can be linked back up on load.
 function toSaved(room) {
-  const member = (m) => ({ name: m.name, avatar: m.avatar, token: m.token, hand: m.hand, melded: m.melded, bot: !!m.bot });
+  const member = (m) => ({ name: m.name, avatar: m.avatar, token: m.token, hand: m.hand, melded: m.melded, bot: !!m.bot, anonymous: !!m.anonymous });
   return {
     version: VERSION,
     code: room.code,
@@ -34,6 +34,7 @@ function fromSaved(data, blank) {
   const member = (m) => {
     const out = { name: m.name, avatar: m.avatar, token: m.token, hand: m.hand, melded: m.melded, clients: new Set() };
     if (m.bot) out.bot = true;
+    if (m.anonymous) out.anonymous = true;
     return out;
   };
   const room = Object.assign(blank, {
