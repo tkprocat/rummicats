@@ -28,24 +28,61 @@ const bigEmoji = (text) => EMOJI_ONLY.test(text) && /\p{Extended_Pictographic}|\
 
 const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-// One message as a list row. The name shows only when the sender changes (or after a pause), so a burst of
-// messages reads as one block; that only needs the message before it, so new rows can simply be added at the end.
-function messageRow(m, prev) {
+// One message as a list row, keyed by its id. Its body (the text, and a video card for a YouTube link) is built
+// once and never redrawn, so a video someone is watching keeps playing while new messages come in.
+function messageRow(m) {
   const li = document.createElement('li');
-  li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '');
+  li.dataset.id = m.id;
   li.title = timeOf(m.at);
+  const body = document.createElement('div');
+  body.className = 'text';
+  body.textContent = m.text;
+  li.appendChild(body);
+  const video = window.ChatLinks.youtubeIn(m.text);
+  if (video) li.appendChild(videoCard(video));
+  return li;
+}
+
+// The name line over a message, and the message's look. The name shows only when the sender changes (or after a
+// pause), so a burst of messages reads as one block; that needs only the message before it. Redrawn on a reset,
+// since an avatar or who's watching may have changed, without touching the body.
+function dressRow(li, m, prev) {
+  li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '') + (li.querySelector('.yt, .ytFrame') ? ' video' : '');
+  li.querySelector('.who')?.remove();
   if (!prev || prev.name !== m.name || prev.mine !== m.mine || m.at - prev.at > 5 * 60e3) {
     const who = document.createElement('div');
     who.className = 'who';
     who.innerHTML = m.avatar ? avatarSvg(m.avatar, 18) : '';
     who.append(`${m.watching ? '👀 ' : ''}${m.mine ? 'You' : m.name} · ${timeOf(m.at)}`);
-    li.appendChild(who);
+    li.prepend(who);
   }
-  const body = document.createElement('div');
-  body.className = 'text';
-  body.textContent = m.text;
-  li.appendChild(body);
-  return li;
+}
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+// A YouTube link shows as a small card under the message. Nothing is loaded from YouTube until someone presses it;
+// then the player takes the card's place, in this browser only.
+function videoCard(video) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'yt';
+  card.title = 'Play the video here (loads it from YouTube)';
+  card.innerHTML = '<span class="ytPlay" aria-hidden="true">▶</span><span class="ytLabel">YouTube video</span>';
+  if (video.start) card.querySelector('.ytLabel').append(` · from ${clock(video.start)}`);
+  card.onclick = () => {
+    const frame = document.createElement('div');
+    frame.className = 'ytFrame';
+    const iframe = document.createElement('iframe');
+    iframe.src = window.ChatLinks.youtubeEmbedUrl(video);
+    iframe.title = 'YouTube video';
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.appendChild(iframe);
+    card.replaceWith(frame);
+    frame.scrollIntoView({ block: 'nearest' });
+  };
+  return card;
 }
 
 function emptyRow() {
@@ -76,20 +113,34 @@ export function receiveChat({ code: room, reset, messages: incoming }) {
   if (room !== code) { // a different room: its message ids start again from 1
     code = room;
     messages = [];
+    $('chatList').replaceChildren();
     seenId = Number(store.get('chatSeen:' + code) || 0);
     reset = true;
   }
   const list = $('chatList');
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   if (reset) {
+    // Keep the rows we already have (and any video playing in them), drop the ones no longer in the history, add
+    // the new ones, and redraw every name line, since avatars or who's watching may have changed.
+    const rows = new Map([...list.querySelectorAll('li.msg')].map((li) => [Number(li.dataset.id), li]));
+    const ids = new Set(incoming.map((m) => m.id));
+    for (const [id, li] of rows) if (!ids.has(id)) li.remove();
+    list.querySelector('.chatEmpty')?.remove();
+    incoming.forEach((m, i) => {
+      let li = rows.get(m.id);
+      if (!li) list.appendChild(li = messageRow(m));
+      dressRow(li, m, incoming[i - 1]);
+    });
     messages = incoming;
-    list.replaceChildren(...(messages.length ? messages.map((m, i) => messageRow(m, messages[i - 1])) : [emptyRow()]));
+    if (!messages.length) list.replaceChildren(emptyRow());
   } else {
     const fresh = incoming.filter((m) => m.id > (messages.at(-1)?.id || 0));
     if (!fresh.length) return;
     list.querySelector('.chatEmpty')?.remove();
     for (const m of fresh) {
-      list.appendChild(messageRow(m, messages.at(-1)));
+      const li = messageRow(m);
+      dressRow(li, m, messages.at(-1));
+      list.appendChild(li);
       messages.push(m);
     }
   }

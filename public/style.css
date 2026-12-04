@@ -516,6 +516,14 @@ body.chatOpen #chatTab { display: none; }
 .msg .text { display: inline-block; text-align: left; background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 14px; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
 .msg.mine .text { background: var(--ginger); border-color: var(--ginger); color: var(--on-accent); }
 .msg.big .text, .msg.mine.big .text { background: none; border: 0; padding: 0 2px; font-size: 2.2rem; line-height: 1.15; }
+/* A YouTube link: a small card under the message, and once pressed the player in its place, as wide as the chat */
+.msg .yt { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 12px 6px 8px; border-radius: 12px; font-size: .85rem; text-align: left; }
+.msg.mine .yt { margin-left: auto; }
+.msg .ytPlay { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--ginger); color: var(--on-accent); font-size: .7rem; }
+.msg .yt:hover .ytPlay, .msg .yt:focus-visible .ytPlay { filter: brightness(1.1); }
+.msg.video:has(.ytFrame) { max-width: 100%; width: 100%; }
+.msg .ytFrame { margin-top: 4px; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--rack); }
+.msg .ytFrame iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 #emojiGrid button, #emojiTabs button, #emojiBtn { border: 0; background: none; padding: 4px; font-size: 1.25rem; line-height: 1; border-radius: 8px; }
 #emojiGrid button:hover, #emojiTabs button:hover, #emojiTabs button.on, #emojiBtn:hover, #emojiBtn[aria-expanded="true"] { background: var(--bg); }
