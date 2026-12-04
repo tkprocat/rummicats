@@ -1,7 +1,7 @@
 // Getting into a room (create or join, with your name remembered in this browser) and the waiting room before a
 // game: seats, bots, and the host's timer and glow settings, which live on the server so everyone sees them.
 import { $, store, flash } from './dom.js';
-import { api, setSession } from './api.js';
+import { api, setSession, savedToken } from './api.js';
 import { myAvatar } from './avatarEditor.js';
 import { S } from './state.js';
 
@@ -32,8 +32,19 @@ export function renderLobby() {
 
 let open = () => {}; // app.js's connect, set by initLobby
 
-// Join a room by its code, from the code box, an invite link or the public rooms list.
+// Join a room by its code, from the code box, an invite link or the public rooms list. If this browser has been in
+// that room before (say a player who closed the tab and missed a few turns), it goes back to the same seat instead
+// of joining as someone new; a token the server no longer knows just means joining afresh.
 export async function joinRoom(code) {
+  const token = savedToken(code);
+  if (token) {
+    try {
+      await api('rejoin', { code, token });
+      setSession(code, token);
+      open();
+      return;
+    } catch (e) { /* the room is gone or we were never in it: join as someone new */ }
+  }
   try {
     const r = await api('join', { code, name: $('name').value, avatar: myAvatar() });
     setSession(r.code, r.token);

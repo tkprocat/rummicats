@@ -341,6 +341,10 @@ const actions = {
     return { code: room.code, token: member.token };
   },
 
+  // Coming back with a token this browser saved earlier: nothing to do, since finding the member by their token
+  // (before any action runs) is the check. Lets the lobby's Join button put someone back in their own seat.
+  rejoin() {},
+
   // Say something to the room, in the lobby or during the game.
   chat({ text }, room, member) {
     text = cleanChat(text);

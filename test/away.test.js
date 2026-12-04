@@ -140,3 +140,23 @@ test('an away pass that ends the game leaves the table tidy', async () => {
   assert.ok(room.over.winner);
   assert.ok(room.log.includes(`${mover.name} passed (no cats left to draw)`));
 });
+
+test('a player who missed turns can come back to their own seat with the token their browser saved', async () => {
+  const { room, mover, other, closeMover } = await twoPlayers();
+  const seat = room.players.indexOf(mover);
+  const turnId = room.turnId;
+  await closeMover();
+  await waitFor(() => room.turnId !== turnId); // missed a turn, drew a cat
+  const hand = mover.hand.length;
+  const post = (body) => fetch(`${base}/api/rejoin`, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json());
+  assert.deepStrictEqual(await post({ code: room.code.toLowerCase(), token: mover.token }), { ok: true });
+  assert.deepStrictEqual(await post({ code: room.code, token: 'not-a-token' }), { ok: false, error: 'Unknown room or player' });
+  assert.deepStrictEqual(await post({ code: 'ZZZZ', token: mover.token }), { ok: false, error: 'Unknown room or player' });
+  assert.strictEqual(room.players.length, 2, 'nobody new joined');
+  assert.strictEqual(room.spectators.length, 0);
+  await connect(room, mover);
+  const view = viewFor(room, mover);
+  assert.strictEqual(view.you, seat, 'same seat');
+  assert.strictEqual(view.hand.length, hand, 'same paws, with the cat drawn while away');
+  assert.strictEqual(room.players[room.turn], other);
+});
