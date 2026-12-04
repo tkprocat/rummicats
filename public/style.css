@@ -162,6 +162,18 @@ button.small { padding: 3px 8px; font-size: .8rem; }
 .player:has(.kick) { padding-right: 30px; }
 #spectators { margin: -4px 0 10px; color: var(--muted); font-size: .85rem; }
 .lobbyBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+/* Lobby leaderboard: a compact table that fits a phone without scrolling sideways. */
+.cardTitle { margin: 0; font-size: 1.05rem; }
+.leaderboard { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.leaderboard th { color: var(--muted); font-size: .75rem; font-weight: 600; text-align: left; padding: 0 4px 4px; }
+.leaderboard th abbr { text-decoration: none; }
+.leaderboard td { padding: 5px 4px; border-top: 1px solid var(--line); }
+.leaderboard .num { text-align: right; width: 3.4em; }
+.leaderboard th.num:first-child, .leaderboard td.num:first-child { width: 1.8em; color: var(--muted); }
+.leaderboard .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard tr.me td { font-weight: 700; }
+.leaderboardNote { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.leaderboardNote:empty { display: none; }
 
 #status { font-weight: 600; margin: 6px 0; }
 #tableArea { background: var(--felt); border-radius: 14px; display: flex; align-items: flex-start; margin-top: 8px; }

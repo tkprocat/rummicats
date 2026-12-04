@@ -7,6 +7,7 @@ const Rules = require('./public/rules.js');
 const Bot = require('./bot.js');
 const Avatar = require('./public/avatar.js');
 const Persist = require('./persist.js');
+const Leaderboard = require('./leaderboard');
 
 const PORT = process.env.PORT || 3000;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS ?? 1500); // pause before a bot plays, so people can follow along
@@ -19,6 +20,8 @@ const rooms = new Map();
 let store = Persist.createStore(process.env.DATA_DIR);
 const save = (room) => store && store.save(room);
 const forget = (code) => store && store.remove(code);
+// Finished games with at least two people, kept next to the saved games (in memory only without DATA_DIR).
+let leaderboard = Leaderboard.createLeaderboard(store ? store.dir : null);
 const TURN_LIMITS = [60, 120, 180]; // seconds the host can pick for the turn timer
 const IDLE_LIMITS = [30, 60, 120, 180, 300]; // ...and for the idle timer
 
@@ -237,6 +240,9 @@ function finish(room, winner, why) {
   room.idleEnds = null;
   room.over = { winner: winner.name, why, scores: room.players.map((p) => ({ name: p.name, avatar: p.avatar, penalty: Rules.handPenalty(p.hand) })) };
   log(room, `🏆 ${winner.name} wins! ${why}`);
+  leaderboard.record(room.players.map((p) => ({
+    name: p.name, bot: !!p.bot, anonymous: !!p.anonymous, penalty: Rules.handPenalty(p.hand), won: p === winner,
+  })));
   forget(room.code); // finished games aren't kept across a restart
 }
 
@@ -277,9 +283,13 @@ const actions = {
     const room = rooms.get(String(code || '').toUpperCase());
     if (!room) throw new Error('No room with that code');
     if (room.started) throw new Error('That game has already started');
-    name = String(name || '').trim().slice(0, 16) || `Cat ${members(room).length + 1}`;
+    name = String(name || '').trim().slice(0, 16);
+    // No name typed: a placeholder like "Cat 2", left off the leaderboard since every room has one.
+    const anonymous = !name;
+    if (anonymous) name = `Cat ${members(room).length + 1}`;
     // No avatar sent (e.g. an older page): a random cat, so nobody looks the same by default.
     const member = { name, token: crypto.randomUUID(), hand: [], melded: false, clients: new Set() };
+    if (anonymous) member.anonymous = true;
     setAvatar(member, avatar && typeof avatar === 'object' ? avatar : Avatar.random());
     const full = room.players.length >= 4;
     (full ? room.spectators : room.players).push(member);
@@ -488,6 +498,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ ok: true, players: leaderboard.top() }));
+  }
+
   const m = url.pathname.match(/^\/api\/(\w+)$/);
   if (m && req.method === 'POST' && Object.hasOwn(actions, m[1])) {
     try {
@@ -539,5 +554,7 @@ if (require.main === module) {
 
 // Tests swap in a store of their own (persistence is off unless DATA_DIR is set).
 const useStore = (s) => { store = s; };
+// ...and a leaderboard of their own.
+const useLeaderboard = (l) => { leaderboard = l; };
 
-module.exports = { actions, rooms, findMember, server, cleanChat, viewFor, config, restoreRooms, useStore };
+module.exports = { actions, rooms, findMember, server, cleanChat, viewFor, config, restoreRooms, useStore, useLeaderboard };
