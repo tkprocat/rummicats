@@ -1,7 +1,7 @@
 // Room chat: a panel on the right that collapses to a tab, for the lobby and the game alike.
 // Messages come from other people, so they only ever go into the page as text, never as HTML.
 import { $, store } from './dom.js';
-import { api } from './api.js';
+import { api, session } from './api.js';
 import { avatarSvg } from './art.js';
 
 const EMOJI = {
@@ -18,6 +18,8 @@ const MAX_CHARS = 200; // the server's limit, counting an emoji like 👩‍👩
 let seenId = 0; // newest message read with the panel open (remembered per room)
 let messages = [];
 let code = null;
+let roomPublic = false; // in a public room other people's images start blurred
+const revealed = new Set(); // images shown with "Show image", per room, for as long as the page stays open
 
 const isOpen = () => document.body.classList.contains('chatOpen');
 
@@ -34,10 +36,13 @@ function messageRow(m) {
   const li = document.createElement('li');
   li.dataset.id = m.id;
   li.title = timeOf(m.at);
-  const body = document.createElement('div');
-  body.className = 'text';
-  body.textContent = m.text;
-  li.appendChild(body);
+  if (m.text) {
+    const body = document.createElement('div');
+    body.className = 'text';
+    body.textContent = m.text;
+    li.appendChild(body);
+  }
+  if (m.image) li.appendChild(imageCard(m));
   const video = window.ChatLinks.youtubeIn(m.text);
   if (video) li.appendChild(videoCard(video));
   return li;
@@ -47,7 +52,7 @@ function messageRow(m) {
 // pause), so a burst of messages reads as one block; that needs only the message before it. Redrawn on a reset,
 // since an avatar or who's watching may have changed, without touching the body.
 function dressRow(li, m, prev) {
-  li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '') + (li.querySelector('.yt, .ytFrame') ? ' video' : '');
+  li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '') + (li.querySelector('.yt, .ytFrame') ? ' video' : '') + (m.image ? ' image' : '');
   li.querySelector('.who')?.remove();
   if (!prev || prev.name !== m.name || prev.mine !== m.mine || m.at - prev.at > 5 * 60e3) {
     const who = document.createElement('div');
@@ -56,6 +61,141 @@ function dressRow(li, m, prev) {
     who.append(`${m.watching ? '👀 ' : ''}${m.mine ? 'You' : m.name} · ${timeOf(m.at)}`);
     li.prepend(who);
   }
+}
+
+// ---- Images ----
+
+const IMAGE_H = 240; // px, the tallest an image shows in the chat
+
+// An image under the message, in a box sized from the width and height the server read from the file, so nothing
+// moves while it loads. In a public room someone else's image starts blurred until you choose to see it; the blur is
+// a courtesy only, since everyone in the room can fetch the image anyway.
+function imageCard(m) {
+  if (m.image.gone) {
+    const gone = document.createElement('div');
+    gone.className = 'chatImgGone';
+    gone.textContent = '🖼️ Image no longer available';
+    return gone;
+  }
+  const { w, h } = m.image;
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'chatImg';
+  card.style.aspectRatio = `${w} / ${h}`;
+  card.style.width = `min(100%, ${w}px, ${Math.round((IMAGE_H * w) / h)}px)`;
+  const img = document.createElement('img');
+  img.alt = `Image from ${m.mine ? 'you' : m.name}`;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.src = `/chat-image?${new URLSearchParams({ code: session.code, token: session.token, id: m.id })}`;
+  card.appendChild(img);
+  const veiled = roomPublic && !m.mine && !revealed.has(`${code}:${m.id}`);
+  if (veiled) {
+    card.classList.add('veiled');
+    const show = document.createElement('span');
+    show.className = 'chatImgShow';
+    show.textContent = '👀 Show image';
+    card.appendChild(show);
+  }
+  card.title = veiled ? 'Shared in a public room: click to show it' : 'Click to see it full size';
+  card.onclick = () => {
+    if (card.classList.contains('veiled')) {
+      revealed.add(`${code}:${m.id}`);
+      card.classList.remove('veiled');
+      card.querySelector('.chatImgShow')?.remove();
+      card.title = 'Click to see it full size';
+      return;
+    }
+    $('imageViewImg').src = img.src;
+    $('imageViewImg').alt = img.alt;
+    $('imageView').showModal();
+  };
+  return card;
+}
+
+// Anything picked, pasted or dropped. GIFs go as they are, so they keep moving; other images that are big get
+// scaled down here first, which keeps uploads small on a phone. The server checks everything again.
+const TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_SIDE = 1280;
+
+const toBlob = (canvas, type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
+
+async function prepareImage(file) {
+  if (!TYPES.includes(file.type)) throw new Error('Only PNG, JPEG, GIF or WebP images');
+  if (file.type === 'image/gif') {
+    if (file.size > MAX_BYTES) throw new Error('GIFs up to 4 MB, please');
+    return file;
+  }
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("That image couldn't be read"); });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size <= 1024 * 1024) { bitmap.close(); return file; }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  let blob = await toBlob(canvas, 'image/webp');
+  if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg'); // a browser without WebP
+  if (!blob) throw new Error("That image couldn't be read");
+  if (blob.size > MAX_BYTES) throw new Error('Images up to 4 MB, please');
+  return blob;
+}
+
+let sending = false;
+async function sendImage(file) {
+  if (sending) return;
+  sending = true;
+  $('chatErr').textContent = 'Sending image…';
+  try {
+    const blob = await prepareImage(file);
+    const res = await fetch(`/api/image?${new URLSearchParams({ code: session.code, token: session.token })}`, {
+      method: 'POST', headers: { 'Content-Type': blob.type }, body: blob,
+    });
+    const r = await res.json().catch(() => ({ ok: false, error: 'Sending the image failed' }));
+    if (!r.ok) throw new Error(r.error);
+    $('chatErr').textContent = '';
+  } catch (e) {
+    $('chatErr').textContent = e.message;
+  } finally {
+    sending = false;
+  }
+}
+
+const firstImage = (files) => [...(files || [])].find((f) => f.type.startsWith('image/'));
+
+function initImages() {
+  $('imageBtn').onclick = () => $('imageFile').click();
+  $('imageFile').onchange = () => {
+    const file = $('imageFile').files[0];
+    $('imageFile').value = '';
+    if (file) sendImage(file);
+  };
+  $('chatInput').addEventListener('paste', (e) => {
+    const file = firstImage(e.clipboardData?.files);
+    if (!file) return; // plain text pastes as usual
+    e.preventDefault();
+    sendImage(file);
+  });
+  const panel = $('chat');
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  panel.addEventListener('dragover', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    panel.classList.add('dropping');
+  });
+  panel.addEventListener('dragleave', (e) => { if (!panel.contains(e.relatedTarget)) panel.classList.remove('dropping'); });
+  panel.addEventListener('drop', (e) => {
+    panel.classList.remove('dropping');
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const file = firstImage(e.dataTransfer.files);
+    if (file) sendImage(file);
+    else $('chatErr').textContent = 'Only PNG, JPEG, GIF or WebP images';
+  });
+  // The full-size view closes on Escape (the browser does that) or a click anywhere.
+  $('imageView').onclick = () => $('imageView').close();
+  $('imageView').onclose = () => $('imageViewImg').removeAttribute('src');
 }
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -109,7 +249,8 @@ function markSeen() {
 // A chat event from the server (see sendChat in server.js): the whole history (reset), drawn afresh, or new
 // messages, added at the end without touching the rows already there. A message we already have is skipped, so an
 // event that overlaps the history does no harm. Kept for as long as the page stays in the room.
-export function receiveChat({ code: room, reset, messages: incoming }) {
+export function receiveChat({ code: room, public: isPublic, reset, messages: incoming }) {
+  roomPublic = !!isPublic;
   if (room !== code) { // a different room: its message ids start again from 1
     code = room;
     messages = [];
@@ -301,6 +442,7 @@ function initResize() {
 
 export function initChat() {
   initResize();
+  initImages();
   $('chatTab').onclick = () => setOpen(true);
   $('chatClose').onclick = () => setOpen(false);
   $('chatForm').onsubmit = (e) => { e.preventDefault(); send(); };

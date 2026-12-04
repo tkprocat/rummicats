@@ -9,6 +9,7 @@ const Avatar = require('./public/avatar.js');
 const Persist = require('./persist.js');
 const Leaderboard = require('./leaderboard');
 const OpenRooms = require('./openRooms');
+const ChatImages = require('./chatImages');
 
 const PORT = process.env.PORT || 3000;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS ?? 1500); // pause before a bot plays, so people can follow along
@@ -137,11 +138,13 @@ function broadcast(room) {
 function chatFor(room, member, list = room.chat) {
   return list.map((c) => ({
     id: c.id, name: c.name, avatar: c.from.avatar, text: c.text, at: c.at, mine: c.from === member, watching: room.spectators.includes(c.from),
+    // An image is fetched on its own (GET /chat-image); the message only says how big it is, or that it's gone.
+    ...(c.image ? { image: room.images.has(c.id) ? { w: c.image.w, h: c.image.h } : { gone: true } } : {}),
   }));
 }
 
 const chatEvent = (room, member, list = null) =>
-  `event: chat\ndata: ${JSON.stringify({ code: room.code, reset: !list, messages: chatFor(room, member, list || room.chat) })}\n\n`;
+  `event: chat\ndata: ${JSON.stringify({ code: room.code, public: room.public, reset: !list, messages: chatFor(room, member, list || room.chat) })}\n\n`;
 
 // To everyone in the room: these new messages, or (with none given) the whole history.
 function sendChat(room, list = null) {
@@ -326,7 +329,7 @@ function finish(room, winner, why) {
 function newRoom(code) {
   return {
     code, players: [], spectators: [], host: null, started: false, over: null, turn: 0, turnId: 0,
-    pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, passes: 0, turnLimit: 0, turnEnds: null, clock: null, botTimer: null,
+    pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, images: new Map(), imageBytes: 0, passes: 0, turnLimit: 0, turnEnds: null, clock: null, botTimer: null,
     idleLimit: 0, idleEnds: null, idleClock: null, awayEnds: null, autoTurn: null, lastActive: Date.now(), glow: true, lastPlayed: [],
     public: false, // listed in the lobby (see openRooms) for anyone to join, or watch once it has started
   };
@@ -386,14 +389,7 @@ const actions = {
   chat({ text }, room, member) {
     text = cleanChat(text);
     if (!text) throw new Error('Empty message');
-    const now = Date.now();
-    member.chatTimes = (member.chatTimes || []).filter((t) => now - t < CHAT_WINDOW);
-    if (member.chatTimes.length >= CHAT_BURST) throw new Error('Slow down a little 🐾');
-    member.chatTimes.push(now);
-    const message = { id: ++room.chatId, from: member, name: member.name, text, at: now };
-    room.chat.push(message);
-    if (room.chat.length > CHAT_KEEP) room.chat.shift();
-    sendChat(room, [message]);
+    sendChat(room, [postMessage(room, member, { text })]);
   },
 
   // Change your avatar, any time. Only values from the curated lists are kept (see public/avatar.js).
@@ -518,6 +514,51 @@ const actions = {
   },
 };
 
+// Add a message to the room's chat and send it to everyone. People can send at most CHAT_BURST messages (text or
+// images) per CHAT_WINDOW; only the last CHAT_KEEP are kept, and an image goes with its message.
+function slowDown(member) {
+  const now = Date.now();
+  member.chatTimes = (member.chatTimes || []).filter((t) => now - t < CHAT_WINDOW);
+  if (member.chatTimes.length >= CHAT_BURST) throw new Error('Slow down a little 🐾');
+}
+function postMessage(room, member, fields) {
+  slowDown(member);
+  const now = Date.now();
+  member.chatTimes.push(now);
+  const message = { id: ++room.chatId, from: member, name: member.name, text: '', at: now, ...fields };
+  room.chat.push(message);
+  if (room.chat.length > CHAT_KEEP) ChatImages.drop(room, room.chat.shift().id);
+  return message;
+}
+
+// An image someone pasted or picked: checked (see chatImages), kept with the room, and announced as a chat message.
+function postImage(room, member, bytes) {
+  slowDown(member); // before the work of checking it
+  const image = ChatImages.inspect(bytes);
+  const message = postMessage(room, member, { image: { w: image.w, h: image.h } });
+  ChatImages.keep(room, message.id, image, bytes);
+  sendChat(room, [message]);
+  return message;
+}
+
+// A request body as raw bytes, up to limit. Bigger ones are refused without being read.
+function readBytes(req, limit) {
+  return new Promise((resolve, reject) => {
+    const tooBig = () => Object.assign(new Error('Images up to 4 MB, please'), { status: 413 });
+    if (Number(req.headers['content-length']) > limit) return reject(tooBig());
+    const chunks = [];
+    let size = 0;
+    // Past the limit, stop keeping what arrives and answer straight away; the reply closes the connection.
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) reject(tooBig());
+      else chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 // A table from a client: a list of sets, each a list of real tile ids.
 function isTable(table) {
   const isId = (id) => Number.isInteger(id) && id >= 0 && id < Rules.TILES.length;
@@ -600,6 +641,37 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ ok: true, players: leaderboard.top() }));
   }
 
+  // Chat images: uploaded as raw bytes (not JSON, so the 100 KB JSON limit doesn't apply), and fetched by members
+  // only. Served with the type found in the bytes, and headers that stop a browser from treating one as a page.
+  if (url.pathname === '/api/image' && req.method === 'POST') {
+    try {
+      const { room, member } = findMember(url.searchParams.get('code'), url.searchParams.get('token'));
+      const bytes = await readBytes(req, ChatImages.MAX_BYTES);
+      room.lastActive = Date.now();
+      const message = postImage(room, member, bytes);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, id: message.id }));
+    } catch (e) {
+      res.writeHead(e.status || 400, { 'Content-Type': 'application/json', ...(e.status === 413 ? { Connection: 'close' } : {}) });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+  if (url.pathname === '/chat-image' && req.method === 'GET') {
+    let image;
+    try {
+      const { room } = findMember(url.searchParams.get('code'), url.searchParams.get('token'));
+      image = room.images.get(Number(url.searchParams.get('id')));
+    } catch (e) { /* not a member */ }
+    if (!image) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {
+      'Content-Type': image.type, 'Content-Length': image.bytes.length, 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'inline',
+      'Cache-Control': 'private, max-age=86400', 'Referrer-Policy': 'no-referrer',
+    });
+    return res.end(image.bytes);
+  }
+
   if (url.pathname === '/api/rooms' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify({ ok: true, rooms: OpenRooms.listOpenRooms(rooms) }));
@@ -659,4 +731,4 @@ const useStore = (s) => { store = s; };
 // ...and a leaderboard of their own.
 const useLeaderboard = (l) => { leaderboard = l; };
 
-module.exports = { actions, rooms, findMember, server, cleanChat, viewFor, chatFor, config, restoreRooms, useStore, useLeaderboard };
+module.exports = { actions, rooms, findMember, server, postImage, cleanChat, viewFor, chatFor, config, restoreRooms, useStore, useLeaderboard };

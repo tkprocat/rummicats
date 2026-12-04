@@ -83,7 +83,7 @@ test('a new message goes out once, as just that message, without a game update',
   assert.deepStrictEqual(await post('chat', room, ann, { text: 'gl hf 😼' }), { ok: true });
   await waitFor(() => bobSees.chats.length === 2 && annSees.chats.length === 2);
   assert.deepStrictEqual(bobSees.chats[1], {
-    code: room.code, reset: false,
+    code: room.code, public: false, reset: false,
     messages: [{ id: 1, name: 'Ann', avatar: ann.avatar, text: 'gl hf 😼', at: room.chat[0].at, mine: false, watching: false }],
   });
   assert.strictEqual(annSees.chats[1].messages[0].mine, true, 'the sender sees it as theirs');
