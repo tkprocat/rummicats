@@ -12,6 +12,9 @@ const OpenRooms = require('./openRooms');
 
 const PORT = process.env.PORT || 3000;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS ?? 1500); // pause before a bot plays, so people can follow along
+// How long a disconnected player gets to come back before their turn draws a cat for them. Shorter than the shortest
+// idle timer, so a player who is away when their turn starts draws rather than being skipped.
+const AWAY_DELAY = Math.min(Math.max(Number(process.env.AWAY_DELAY_MS) || 20000, 1), 2 ** 31 - 1); // ms, 1 ms to the timer limit
 const PUBLIC = path.join(__dirname, 'public');
 // Joke avatars: KAT_JOKE=1 gives anyone named "Kat" the photo in public/art/kat.jpg instead of their cat. Off by default.
 const config = { katJoke: /^(1|true|on|yes)$/i.test(process.env.KAT_JOKE || '') };
@@ -96,6 +99,8 @@ function viewFor(room, member) {
     turnEnds: room.turnEnds,
     idleLimit: room.idleLimit,
     idleEnds: room.idleEnds,
+    awayEnds: room.awayEnds,
+    awayAfter: AWAY_DELAY / 1000,
     glow: room.glow,
     lastPlayed: room.glow ? room.lastPlayed : [],
     now: Date.now(),
@@ -138,18 +143,47 @@ function nextTurn(room, played = []) {
 // Is a person (not a bot) looking at this room right now?
 const humanWatching = (room) => members(room).some((m) => !m.bot && m.clients.size > 0);
 
-// On a bot's turn, it plays after a short pause. Bots wait while nobody has the room open, so an
-// abandoned game goes quiet (and expires); they pick up again when someone reconnects.
+// Turns that play themselves. On a bot's turn, the bot plays after a short pause. On the turn of a person who has
+// no page open (closed the tab, lost the connection), they draw a cat once AWAY_DELAY passes without them coming
+// back. Neither happens while nobody has the room open, so an abandoned game goes quiet (and expires); it picks up
+// again when someone reconnects.
+// Called whenever the turn or anyone's connection changes. A countdown already running for this turn is kept, so
+// people coming and going (a spectator refreshing, a second tab closing) never push it back.
 function scheduleBot(room) {
+  const player = room.players[room.turn];
+  const kind = !room.started || room.over || !player || !humanWatching(room) ? null
+    : player.bot ? 'bot' : player.clients.size === 0 ? 'away' : null;
+  const key = kind && `${room.turnId}:${kind}`;
+  if (key && room.autoTurn === key) return; // already counting down
   clearTimeout(room.botTimer);
-  const bot = room.players[room.turn];
-  if (!room.started || room.over || !bot || !bot.bot || !humanWatching(room)) return;
+  room.botTimer = null;
+  room.autoTurn = key;
+  room.awayEnds = null;
+  if (!kind) return;
   const turnId = room.turnId;
+  const delay = kind === 'bot' ? BOT_DELAY : AWAY_DELAY;
+  if (kind === 'away') room.awayEnds = Date.now() + delay;
   room.botTimer = setTimeout(() => {
-    if (room.turnId !== turnId || room.over) return;
-    botTurn(room, bot);
+    room.botTimer = null;
+    room.autoTurn = null;
+    room.awayEnds = null;
+    // An exception in a timer would take the whole server down, so contain it to this room.
+    try {
+      if (room.turnId !== turnId || room.over || room.players[room.turn] !== player) return;
+      if (kind === 'bot') botTurn(room, player);
+      else if (player.clients.size === 0) awayTurn(room, player);
+    } catch (e) {
+      console.error(`Automatic turn failed in room ${room.code}:`, e);
+    }
     broadcast(room);
-  }, BOT_DELAY);
+  }, delay);
+}
+
+// A person who isn't connected draws a cat, which ends their turn (a pass if the pile is empty). Any moves they left
+// unfinished are undone, as when they draw themselves.
+function awayTurn(room, player) {
+  log(room, `📴 ${player.name} is away`);
+  actions.draw(null, room, player);
 }
 
 // A bot's move goes through the same checks as a person's. If it's ever refused, the bot draws instead.
@@ -240,6 +274,8 @@ function finish(room, winner, why) {
   clearTimeout(room.idleClock);
   room.turnEnds = null;
   room.idleEnds = null;
+  room.awayEnds = null;
+  room.autoTurn = null;
   room.over = { winner: winner.name, why, scores: room.players.map((p) => ({ name: p.name, avatar: p.avatar, penalty: Rules.handPenalty(p.hand) })) };
   log(room, `🏆 ${winner.name} wins! ${why}`);
   leaderboard.record(room.players.map((p) => ({
@@ -254,7 +290,7 @@ function newRoom(code) {
   return {
     code, players: [], spectators: [], host: null, started: false, over: null, turn: 0, turnId: 0,
     pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, passes: 0, turnLimit: 0, turnEnds: null, clock: null, botTimer: null,
-    idleLimit: 0, idleEnds: null, idleClock: null, lastActive: Date.now(), glow: true, lastPlayed: [],
+    idleLimit: 0, idleEnds: null, idleClock: null, awayEnds: null, autoTurn: null, lastActive: Date.now(), glow: true, lastPlayed: [],
     public: false, // listed in the lobby (see openRooms) for anyone to join, or watch once it has started
   };
 }
@@ -415,6 +451,7 @@ const actions = {
     const table = body && body.table;
     if (isTable(table) && sameGroups(room.table, table)) room.table = table;
     else if (!table && room.draft && sameGroups(room.table, room.draft)) room.table = room.draft;
+    room.draft = null; // nothing left half-done on the table, even if this draw is the pass that ends the game
     drawCats(room, player, 1);
   },
 
@@ -500,11 +537,12 @@ const server = http.createServer(async (req, res) => {
     member.clients.add(res);
     room.lastActive = Date.now();
     broadcast(room);
-    scheduleBot(room); // bots pause while nobody is watching; pick up again
+    scheduleBot(room); // bots (and away draws) pause while nobody is watching; pick up again. A returning player cancels their own away draw.
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
     req.on('close', () => {
       clearInterval(ping);
       member.clients.delete(res);
+      scheduleBot(room); // the player whose turn it is may have just gone away, or nobody is left watching
       broadcast(room);
     });
     return;

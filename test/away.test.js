@@ -1,0 +1,142 @@
+// Away players: someone with no page open when their turn comes draws a cat automatically after a grace period.
+// Over real HTTP, since opening and closing the event stream is what tells the server who is connected.
+// Run with: node --test
+const test = require('node:test');
+const assert = require('node:assert');
+
+process.env.BOT_DELAY_MS = '0';
+process.env.AWAY_DELAY_MS = '150'; // set before loading the server
+const { actions, rooms, viewFor, server } = require('../server.js');
+
+const GRACE = 150;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (cond, ms = 5000) => {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error('timed out');
+    await sleep(5);
+  }
+};
+
+let base;
+test.before(() => new Promise((r) => server.listen(0, () => { base = `http://localhost:${server.address().port}`; r(); })));
+const streams = new Set();
+test.afterEach(async () => {
+  for (const s of streams) s.abort();
+  streams.clear();
+  for (const room of rooms.values()) {
+    await waitFor(() => [...room.players, ...room.spectators].every((m) => m.clients.size === 0));
+    for (const t of [room.clock, room.idleClock, room.botTimer]) clearTimeout(t);
+  }
+  rooms.clear();
+});
+test.after(() => new Promise((r) => server.close(r)));
+
+// Open a page for this member, and wait until the server has seen it. Returns a function that closes it again.
+async function connect(room, member) {
+  const before = member.clients.size;
+  const stop = new AbortController();
+  streams.add(stop);
+  await fetch(`${base}/events?code=${room.code}&token=${member.token}`, { signal: stop.signal });
+  await waitFor(() => member.clients.size === before + 1);
+  return async () => {
+    const now = member.clients.size;
+    stop.abort();
+    streams.delete(stop);
+    await waitFor(() => member.clients.size === now - 1);
+  };
+}
+
+// Two people, both with the room open, and the game started. Returns whose turn it is and who's waiting.
+async function twoPlayers() {
+  const { code } = actions.create({ name: 'Ann' });
+  actions.join({ code, name: 'Bob' });
+  const room = rooms.get(code);
+  actions.start({}, room, room.host);
+  const mover = room.players[room.turn];
+  const other = room.players.find((p) => p !== mover);
+  return { room, mover, other, closeMover: await connect(room, mover), closeOther: await connect(room, other) };
+}
+
+test('a player who goes away on their turn draws a cat once the grace period passes', async () => {
+  const { room, mover, other, closeMover } = await twoPlayers();
+  const [turnId, hand, pool] = [room.turnId, mover.hand.length, room.pool.length];
+  await closeMover();
+  const view = viewFor(room, other);
+  assert.ok(view.awayEnds > Date.now(), 'everyone sees the countdown');
+  assert.strictEqual(view.awayAfter, GRACE / 1000);
+  assert.strictEqual(view.players[room.players.indexOf(mover)].online, false);
+  await waitFor(() => room.turnId !== turnId);
+  assert.strictEqual(mover.hand.length, hand + 1);
+  assert.strictEqual(room.pool.length, pool - 1);
+  assert.strictEqual(room.players[room.turn], other);
+  assert.ok(room.log.includes(`📴 ${mover.name} is away`));
+  assert.strictEqual(room.awayEnds, null);
+});
+
+test('a connected player is never drawn for, however long they take', async () => {
+  const { room } = await twoPlayers();
+  const turnId = room.turnId;
+  await sleep(GRACE * 3);
+  assert.strictEqual(room.turnId, turnId);
+  assert.strictEqual(room.awayEnds, null);
+});
+
+test('coming back within the grace period keeps the turn', async () => {
+  const { room, mover, closeMover } = await twoPlayers();
+  const turnId = room.turnId;
+  await closeMover(); // a refresh: the page closes and opens again
+  await connect(room, mover);
+  assert.strictEqual(room.awayEnds, null, 'countdown cancelled');
+  await sleep(GRACE * 3);
+  assert.strictEqual(room.turnId, turnId);
+});
+
+test('closing one of two tabs is not going away', async () => {
+  const { room, mover } = await twoPlayers();
+  const closeSecond = await connect(room, mover);
+  const turnId = room.turnId;
+  await closeSecond();
+  await sleep(GRACE * 3);
+  assert.strictEqual(room.turnId, turnId);
+});
+
+test('spectators coming and going do not push the countdown back', async () => {
+  const { room, mover, closeMover } = await twoPlayers();
+  room.public = true; // so a fan can join the started game to watch
+  const { token } = actions.join({ code: room.code, name: 'Fan' });
+  const fan = room.spectators.find((m) => m.token === token);
+  const turnId = room.turnId;
+  await closeMover();
+  const ends = room.awayEnds;
+  for (let i = 0; i < 3; i++) await (await connect(room, fan))();
+  assert.strictEqual(room.awayEnds, ends, 'same countdown');
+  await waitFor(() => room.turnId !== turnId);
+  assert.ok(Date.now() >= ends);
+});
+
+test('nothing is drawn while nobody has the room open; it waits for someone to come back', async () => {
+  const { room, closeMover, closeOther, other } = await twoPlayers();
+  const turnId = room.turnId;
+  await closeMover();
+  await closeOther();
+  assert.strictEqual(room.awayEnds, null, 'paused');
+  await sleep(GRACE * 3);
+  assert.strictEqual(room.turnId, turnId);
+  await connect(room, other);
+  await waitFor(() => room.turnId !== turnId);
+});
+
+test('an away pass that ends the game leaves the table tidy', async () => {
+  const { room, mover, closeMover } = await twoPlayers();
+  room.pool = [];
+  room.passes = room.players.length - 1; // everyone else has passed already
+  room.table = [[0, 1, 2], [3, 4, 5]];
+  room.draft = [[3, 4, 5], [0, 1, 2]]; // the away player had only reordered the table
+  await closeMover();
+  await waitFor(() => room.over);
+  assert.strictEqual(room.draft, null);
+  assert.deepStrictEqual(room.table, [[3, 4, 5], [0, 1, 2]], 'the reorder is kept');
+  assert.ok(room.over.winner);
+  assert.ok(room.log.includes(`${mover.name} passed (no cats left to draw)`));
+});

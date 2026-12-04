@@ -83,6 +83,11 @@ can press **Watch instead** to give up their seat and spectate; the host stays h
 you can watch 4 bots play each other. Spectators see the table and moves live, but no one's hand. A fifth person
 joining a full room becomes a spectator.
 
+**📴 Away players:** if a player has no page open when their turn comes (tab closed, connection lost), everyone
+sees a 📴 countdown, and unless they come back within 20 seconds they draw a cat, which ends their turn (a pass when
+the pile is empty). A refresh or a quick reconnect doesn't count. Nothing is drawn while nobody has the room open, so
+an abandoned game just waits. `AWAY_DELAY_MS` changes the grace period.
+
 Bots play on the server after a short pause (set `BOT_DELAY_MS`, default 1500, e.g. `BOT_DELAY_MS=200 node server.js`
 to watch a fast game). They only see their own hand and the table, and their moves go through the same rule check as
 everyone else's. They pause while nobody has the room open. The strategy is in `bot.js`: best combination of new sets
@@ -172,6 +177,7 @@ node --test
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
+- `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 - `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
 
