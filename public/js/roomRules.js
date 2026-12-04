@@ -7,7 +7,7 @@ export const duration = (s) => (s < 60 ? `${s} sec` : `${s / 60} min`);
 let drawn = null;
 
 export function renderRules(S) {
-  const key = `${S.turnLimit}|${S.idleLimit}|${S.glow}|${S.started}`;
+  const key = `${S.turnLimit}|${S.idleLimit}|${S.glow}|${S.public}|${S.started}`;
   if (key === drawn) return;
   drawn = key;
 
@@ -35,6 +35,9 @@ export function renderRules(S) {
 
   heading('Settings in this room');
   list([
+    S.public
+      ? ['🌍 Public:', 'listed in the lobby, so anyone can join, or watch once the game has started.']
+      : ['🔒 Private:', 'only people with the code or invite link can join.'],
     ['⏰ Turn timer:', S.turnLimit
       ? `${duration(S.turnLimit)} per turn. When it runs out, your moves are undone and you draw a cat (3 cats if you left the table invalid).`
       : 'off. Take as long as you like.'],
@@ -48,7 +51,7 @@ export function renderRules(S) {
   if (!S.started) {
     const p = document.createElement('p');
     p.className = 'note';
-    p.textContent = 'The host can still change these until the game starts.';
+    p.textContent = 'The host can still change these until the game starts (and public or private at any time).';
     body.appendChild(p);
   }
 

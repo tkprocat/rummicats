@@ -31,6 +31,11 @@
         <button id="avatarBtn" type="button" title="Customize your cat" aria-label="Customize your cat"></button>
         <input id="name" placeholder="Your name" maxlength="16">
       </div>
+      <label class="switch" title="A public room is listed below for anyone to join, or to watch once the game starts. A private room is only for people you give the code.">
+        <span class="off">🔒 Private</span>
+        <input type="checkbox" role="switch" id="createPublic" aria-label="Public room">
+        <span class="on">🌍 Public</span>
+      </label>
       <button id="createBtn" class="primary">Create a room</button>
       <div class="or">or join one</div>
       <div class="row">
@@ -38,6 +43,16 @@
         <button id="joinBtn">Join</button>
       </div>
       <p id="lobbyErr" class="err"></p>
+    </div>
+    <div class="card" id="openRoomsCard">
+      <h2 class="cardTitle">🌍 Public rooms</h2>
+      <div id="openRooms" class="openRooms">
+        <h3 class="openHead" id="waitingHead" hidden>Waiting for players</h3>
+        <ul id="waitingRooms" class="openList"></ul>
+        <h3 class="openHead" id="playingHead" hidden>Playing now</h3>
+        <ul id="playingRooms" class="openList"></ul>
+        <p id="openRoomsMsg" class="leaderboardNote">Loading…</p>
+      </div>
     </div>
     <div class="card" id="leaderboardCard">
       <h2 class="cardTitle">🏆 Leaderboard</h2>
@@ -68,6 +83,11 @@
   <section id="game" class="screen hidden">
     <div id="topbar">
       <div class="roomInfo">Room <b id="roomCode"></b> <button id="copyLink" class="small">copy invite link</button>
+        <label class="switch small" id="publicPick">
+          <span class="off">🔒<span class="word"> Private</span></span>
+          <input type="checkbox" role="switch" id="publicSel" aria-label="Public room">
+          <span class="on">🌍<span class="word"> Public</span></span>
+        </label>
         <details id="rulesBox">
           <summary class="small">📜 Rules</summary>
           <div id="rulesBody"></div>

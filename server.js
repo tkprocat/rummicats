@@ -8,6 +8,7 @@ const Bot = require('./bot.js');
 const Avatar = require('./public/avatar.js');
 const Persist = require('./persist.js');
 const Leaderboard = require('./leaderboard');
+const OpenRooms = require('./openRooms');
 
 const PORT = process.env.PORT || 3000;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS ?? 1500); // pause before a bot plays, so people can follow along
@@ -86,6 +87,7 @@ function viewFor(room, member) {
   const player = seat >= 0 ? member : null;
   return {
     code: room.code,
+    public: room.public,
     started: room.started,
     over: room.over,
     turn: room.turn,
@@ -253,6 +255,7 @@ function newRoom(code) {
     code, players: [], spectators: [], host: null, started: false, over: null, turn: 0, turnId: 0,
     pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, passes: 0, turnLimit: 0, turnEnds: null, clock: null, botTimer: null,
     idleLimit: 0, idleEnds: null, idleClock: null, lastActive: Date.now(), glow: true, lastPlayed: [],
+    public: false, // listed in the lobby (see openRooms) for anyone to join, or watch once it has started
   };
 }
 
@@ -272,17 +275,19 @@ function restoreRooms() {
 const actions = {
   create(body) {
     const room = newRoom(newCode());
+    room.public = body.public === true;
     rooms.set(room.code, room);
     const result = actions.join({ ...body, code: room.code });
     room.host = room.players[0];
     return result;
   },
 
-  // Take a seat, or watch if all 4 seats are taken (by people or bots).
+  // Take a seat, or watch if all 4 seats are taken (by people or bots). A public game that has started can still be
+  // joined to watch it; a private one can't, so a room code alone never lets someone look in on a game.
   join({ code, name, avatar }) {
     const room = rooms.get(String(code || '').toUpperCase());
     if (!room) throw new Error('No room with that code');
-    if (room.started) throw new Error('That game has already started');
+    if (room.started && (!room.public || room.over)) throw new Error('That game has already started');
     name = String(name || '').trim().slice(0, 16);
     // No name typed: a placeholder like "Cat 2", left off the leaderboard since every room has one.
     const anonymous = !name;
@@ -292,8 +297,9 @@ const actions = {
     if (anonymous) member.anonymous = true;
     setAvatar(member, avatar && typeof avatar === 'object' ? avatar : Avatar.random());
     const full = room.players.length >= 4;
-    (full ? room.spectators : room.players).push(member);
-    log(room, full ? `${name} is watching (all seats taken)` : `${name} joined`);
+    const seated = !room.started && !full;
+    (seated ? room.players : room.spectators).push(member);
+    log(room, seated ? `${name} joined` : room.started ? `${name} is watching` : `${name} is watching (all seats taken)`);
     room.lastActive = Date.now();
     broadcast(room);
     return { code: room.code, token: member.token };
@@ -357,6 +363,12 @@ const actions = {
     if (timer !== undefined) room.turnLimit = TURN_LIMITS.includes(Number(timer)) ? Number(timer) : 0;
     if (idle !== undefined) room.idleLimit = IDLE_LIMITS.includes(Number(idle)) ? Number(idle) : 0;
     if (glow !== undefined) room.glow = glow === true;
+  },
+
+  // The host lists the room in the lobby or takes it off, at any time: it only changes who can join from now on.
+  visibility({ public: listed }, room, member) {
+    if (room.host !== member) throw new Error('Only the host can do that');
+    room.public = listed === true;
   },
 
   start({ timer, idle, glow }, room, member) {
@@ -501,6 +513,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify({ ok: true, players: leaderboard.top() }));
+  }
+
+  if (url.pathname === '/api/rooms' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ ok: true, rooms: OpenRooms.listOpenRooms(rooms) }));
   }
 
   const m = url.pathname.match(/^\/api\/(\w+)$/);

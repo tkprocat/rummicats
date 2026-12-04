@@ -67,6 +67,15 @@ the points left in their own. When nobody can play, the lowest hand wins the dif
 Results are kept with the saved games, in `results.jsonl` in `DATA_DIR` (one finished game per line, with the time it
 was played). Without `DATA_DIR`, the leaderboard starts empty again after every restart.
 
+## Public and private rooms
+
+Rooms are **🔒 private** by default: only people with the code or invite link can join. Switch the slider on the
+lobby card to **🌍 Public** before creating a room (the choice is remembered in your browser), or let the host flip
+the slider next to the room code at any time. Public rooms are listed in the lobby under **Public rooms**:
+rooms waiting for players can be joined with one click (or watched once all 4 seats are taken), and public games in
+progress can be watched. A started private game still can't be joined, even with its code. A room is only listed
+while someone has it open, and the list refreshes every few seconds.
+
 ## Bots and spectators
 
 In the lobby, the host can fill empty seats with **🤖 bots** (✕ on a bot's chip removes it). Anyone in the lobby
@@ -141,6 +150,7 @@ node --test
 - `server.js`: HTTP server, rooms, turn handling (Server-Sent Events push state to players and spectators)
 - `bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
 - `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
+- `openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
 - `public/rules.js`: tile set and rule checks, shared by server and browser
 - `public/index.html`, `style.css`: the page and its look
 - `public/js/`: the game client, as plain ES modules (no build step). `app.js` is the entry point: game state,
@@ -153,6 +163,7 @@ node --test
   - `win.js`: the winner popup and confetti
   - `notify.js`: your-turn browser notifications
   - `leaderboard.js`: the lobby's leaderboard table
+  - `openRooms.js`: the lobby's list of public rooms to join or watch
   - `chat.js`: the chat panel, its resizing and the emoji picker
   - `roomRules.js`: the 📜 Rules dropdown, with the timers picked for the room
   - `dom.js`: tiny shared helpers (`$`, settings storage)
@@ -162,6 +173,7 @@ node --test
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
+- `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
 
 ## License
 
