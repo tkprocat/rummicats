@@ -116,6 +116,11 @@ The 😺 button opens an emoji picker (cats, faces, hands, fun, and your recentl
 shown big with no bubble, wrapping onto more lines when it is long. Messages are plain text, up to 200 characters (an emoji counts as one), and the server keeps the last 60
 per room. Sending more than 5 messages in 5 seconds is refused.
 
+A message with a **YouTube link** (`youtube.com/watch?v=…`, `youtu.be/…`, Shorts, with or without a start time) gets a
+small ▶ card under it. Nothing is loaded from YouTube until you press it; then the video plays right in the chat,
+from YouTube's privacy-enhanced `youtube-nocookie.com` player, for you only. Only the video id and start time are
+taken from the message: the player address is always built by the page.
+
 ## The cats
 
 Every tile is a cat with a number from 1 to 13. The 4 colors are fur colors: Ginger, Midnight,
@@ -161,6 +166,7 @@ node --test
 - `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
 - `openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
 - `public/rules.js`: tile set and rule checks, shared by server and browser
+- `public/chatLinks.js`: finds YouTube links in chat messages and builds the player address, shared by tests and browser
 - `public/index.html`, `style.css`: the page and its look
 - `public/js/`: the game client, as plain ES modules (no build step). `app.js` is the entry point: game state,
   moves and drawing the screen. The rest are self-contained pieces it imports:
@@ -182,6 +188,7 @@ node --test
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
+- `test/chat-links.test.js`: which YouTube links get a player, and the player address built from them
 - `test/chat-events.test.js`: chat sent on its own over the event stream, never inside game updates
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 - `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
