@@ -22,7 +22,8 @@ function toSaved(room) {
     pool: room.pool, table: room.table, lastPlayed: room.lastPlayed, passes: room.passes,
     turnLimit: room.turnLimit, idleLimit: room.idleLimit, glow: room.glow, public: room.public,
     log: room.log, chatId: room.chatId,
-    chat: room.chat.map((c) => ({ id: c.id, from: c.from.token, name: c.name, text: c.text, at: c.at })),
+    // Images themselves aren't saved, only their size, so after a restart the chat says they're gone.
+    chat: room.chat.map((c) => ({ id: c.id, from: c.from.token, name: c.name, text: c.text, at: c.at, ...(c.image ? { image: { w: c.image.w, h: c.image.h } } : {}) })),
     lastActive: room.lastActive,
   };
 }

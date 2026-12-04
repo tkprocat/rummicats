@@ -121,6 +121,15 @@ small ▶ card under it. Nothing is loaded from YouTube until you press it; then
 from YouTube's privacy-enhanced `youtube-nocookie.com` player, for you only. Only the video id and start time are
 taken from the message: the player address is always built by the page.
 
+**Images and GIFs** can be sent with the 📎 button, by pasting one into the message box, or by dropping one on the
+chat. PNG, JPEG, GIF and WebP are accepted, up to 4 MB each. GIFs are sent as they are, so they keep moving; other
+images over 1280 px or 1 MB are scaled down in the browser first. The server checks each file by its bytes (never
+SVG), reads its width and height from the file so the chat can save its space before it loads, and serves it only
+to people in the room, with headers that stop a browser treating it as a page. Click an image to see it full size.
+In a **public room**, other people's images start blurred with a 👀 Show image button. Your own images, and every
+image in a private room, show right away. Images are kept in memory only, up to 30 MB per room (the oldest go first)
+and only while their message is among the last 60. After a server restart the chat shows where each image was.
+
 ## The cats
 
 Every tile is a cat with a number from 1 to 13. The 4 colors are fur colors: Ginger, Midnight,
@@ -165,6 +174,7 @@ node --test
 - `bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
 - `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
 - `openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
+- `chatImages/`: checking chat images and keeping them with their room (`POST /api/image`, `GET /chat-image`)
 - `public/rules.js`: tile set and rule checks, shared by server and browser
 - `public/chatLinks.js`: finds YouTube links in chat messages and builds the player address, shared by tests and browser
 - `public/index.html`, `style.css`: the page and its look
@@ -190,6 +200,7 @@ node --test
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
 - `test/chat-links.test.js`: which YouTube links get a player, and the player address built from them
 - `test/chat-events.test.js`: chat sent on its own over the event stream, never inside game updates
+- `test/chat-images.test.js`: chat images: which files count, uploading, fetching, and how long they're kept
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 - `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
 

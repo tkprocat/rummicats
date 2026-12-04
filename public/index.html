@@ -183,12 +183,16 @@
       </div>
       <form id="chatForm" autocomplete="off">
         <button id="emojiBtn" type="button" title="Emoji" aria-label="Emoji" aria-controls="emojiPicker" aria-expanded="false">😺</button>
+        <button id="imageBtn" type="button" title="Send an image or GIF (you can also paste or drop one here)" aria-label="Send an image">📎</button>
+        <input id="imageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
         <input id="chatInput" maxlength="1600" placeholder="Say something…" enterkeyhint="send">
         <button class="primary" type="submit" title="Send" aria-label="Send">➤</button>
       </form>
       <p id="chatErr" class="err"></p>
     </aside>
   </section>
+
+  <dialog id="imageView" aria-label="Image"><img id="imageViewImg" alt=""></dialog>
 
   <div id="winPop" class="hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <canvas id="confetti" aria-hidden="true"></canvas>
