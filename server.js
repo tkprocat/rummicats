@@ -14,6 +14,9 @@ const PORT = process.env.PORT || 3000;
 const BOT_DELAY = Number(process.env.BOT_DELAY_MS ?? 1500); // pause before a bot plays, so people can follow along
 // How long a disconnected player gets to come back before their turn draws a cat for them. Shorter than the shortest
 // idle timer, so a player who is away when their turn starts draws rather than being skipped.
+// An away player draws for this many missed turns in a row, then their turns are just skipped until they come back,
+// so a long absence can't drain the pile into paws nobody plays from.
+const AWAY_DRAWS = 3;
 const AWAY_DELAY = Math.min(Math.max(Number(process.env.AWAY_DELAY_MS) || 20000, 1), 2 ** 31 - 1); // ms, 1 ms to the timer limit
 const PUBLIC = path.join(__dirname, 'public');
 // Joke avatars: KAT_JOKE=1 gives anyone named "Kat" the photo in public/art/kat.jpg instead of their cat. Off by default.
@@ -100,7 +103,9 @@ function viewFor(room, member) {
     idleLimit: room.idleLimit,
     idleEnds: room.idleEnds,
     awayEnds: room.awayEnds,
+    awaySkip: !!room.awayEnds && awayWillSkip(room.players[room.turn]), // the countdown ends in a skip, not a draw
     awayAfter: AWAY_DELAY / 1000,
+    awayDraws: AWAY_DRAWS,
     glow: room.glow,
     lastPlayed: room.glow ? room.lastPlayed : [],
     now: Date.now(),
@@ -179,11 +184,26 @@ function scheduleBot(room) {
   }, delay);
 }
 
-// A person who isn't connected draws a cat, which ends their turn (a pass if the pile is empty). Any moves they left
-// unfinished are undone, as when they draw themselves.
+// A person who isn't connected draws a cat, which ends their turn (a pass if the pile is empty). After AWAY_DRAWS
+// of those in a row, their turns are skipped instead. Either way any moves they left unfinished are undone.
+const awayWillSkip = (player) => (player.awayTurns || 0) >= AWAY_DRAWS;
 function awayTurn(room, player) {
+  if (awayWillSkip(player)) {
+    log(room, `📴 ${player.name} is away, turn skipped`);
+    return skipTurn(room, player);
+  }
+  player.awayTurns = (player.awayTurns || 0) + 1;
   log(room, `📴 ${player.name} is away`);
   actions.draw(null, room, player);
+}
+
+// End a turn without drawing, undoing unfinished moves (a reorder alone is kept). With an empty pile it counts as a
+// pass, so a game where nobody can play still ends.
+function skipTurn(room, player) {
+  if (room.draft && sameGroups(room.table, room.draft)) room.table = room.draft;
+  room.draft = null;
+  if (room.pool.length) nextTurn(room);
+  else drawCats(room, player, 1); // nothing to draw: counts as a pass
 }
 
 // A bot's move goes through the same checks as a person's. If it's ever refused, the bot draws instead.
@@ -239,10 +259,7 @@ function startIdle(room) {
     try {
       if (room.turnId !== turnId || room.over) return;
       log(room, `💤 ${player.name} was idle, turn skipped`);
-      if (room.draft && sameGroups(room.table, room.draft)) room.table = room.draft;
-      room.draft = null;
-      if (room.pool.length) nextTurn(room);
-      else drawCats(room, player, 1); // nothing to draw: counts as a pass
+      skipTurn(room, player);
       broadcast(room);
     } catch (e) {
       console.error(`Idle timer failed in room ${room.code}:`, e);
@@ -539,6 +556,7 @@ const server = http.createServer(async (req, res) => {
     const { room, member } = found;
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     member.clients.add(res);
+    member.awayTurns = 0; // back: a later absence draws again before it skips
     room.lastActive = Date.now();
     broadcast(room);
     scheduleBot(room); // bots (and away draws) pause while nobody is watching; pick up again. A returning player cancels their own away draw.

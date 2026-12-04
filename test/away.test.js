@@ -160,3 +160,27 @@ test('a player who missed turns can come back to their own seat with the token t
   assert.strictEqual(view.hand.length, hand, 'same paws, with the cat drawn while away');
   assert.strictEqual(room.players[room.turn], other);
 });
+
+test('an away player draws for 3 missed turns in a row, then is skipped without drawing until they come back', async () => {
+  const { room, mover, other, closeMover } = await twoPlayers();
+  const start = mover.hand.length;
+  await closeMover();
+  const skipped = `📴 ${mover.name} is away, turn skipped`;
+  for (let i = 0; i < 5; i++) {
+    const turnId = room.turnId;
+    assert.strictEqual(viewFor(room, other).awaySkip, i >= 3, `turn ${i + 1}: everyone sees whether it will draw or skip`);
+    await waitFor(() => room.turnId !== turnId);
+    actions.draw(null, room, other); // the other player takes their turn
+  }
+  assert.strictEqual(mover.hand.length, start + 3, 'only 3 cats drawn');
+  assert.strictEqual(room.log.filter((l) => l === skipped).length, 2);
+
+  // Back, then away again: the count starts over, so the next missed turn draws again.
+  const closeAgain = await connect(room, mover);
+  assert.strictEqual(room.awayEnds, null);
+  await closeAgain();
+  assert.strictEqual(viewFor(room, other).awaySkip, false);
+  const turnId = room.turnId;
+  await waitFor(() => room.turnId !== turnId);
+  assert.strictEqual(mover.hand.length, start + 4);
+});
