@@ -85,7 +85,8 @@ joining a full room becomes a spectator.
 
 **📴 Away players:** if a player has no page open when their turn comes (tab closed, connection lost), everyone
 sees a 📴 countdown, and unless they come back within 20 seconds they draw a cat, which ends their turn (a pass when
-the pile is empty). A refresh or a quick reconnect doesn't count. Nothing is drawn while nobody has the room open, so
+the pile is empty). After 3 such draws in a row, their turns are skipped instead (no more cats) until they come back,
+so a long absence can't drain the pile into paws nobody plays from. A refresh or a quick reconnect doesn't count. Nothing is drawn while nobody has the room open, so
 an abandoned game just waits. `AWAY_DELAY_MS` changes the grace period.
 An away player can come back any time while the game runs, from the same browser: reopening the tab or invite link,
 or typing the code into **Join**, puts them back in their own seat with their paws (including any cats drawn while away).

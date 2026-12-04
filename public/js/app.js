@@ -132,7 +132,7 @@ function tick() {
   countdown(S.turnEnds, '⏰', 'Time left this turn');
   countdown(S.idleEnds, '💤', 'Move a cat before this runs out, or the turn is skipped');
   const p = S.players[S.turn];
-  countdown(S.awayEnds, '📴', `${p ? p.name : 'This player'} is away. Unless they come back, they draw a cat when this runs out`);
+  countdown(S.awayEnds, '📴', `${p ? p.name : 'This player'} is away. Unless they come back, ${S.awaySkip ? 'their turn is skipped' : 'they draw a cat'} when this runs out`);
 }
 setInterval(tick, 250);
 
