@@ -15,7 +15,6 @@ const EMOJI = {
 const RECENT_MAX = 16;
 const MAX_CHARS = 200; // the server's limit, counting an emoji like 👩‍👩‍👧 as one character
 
-let lastId = 0; // newest message drawn
 let seenId = 0; // newest message read with the panel open (remembered per room)
 let messages = [];
 let code = null;
@@ -29,38 +28,31 @@ const bigEmoji = (text) => EMOJI_ONLY.test(text) && /\p{Extended_Pictographic}|\
 
 const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-function drawMessages() {
-  const list = $('chatList');
-  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-  list.innerHTML = '';
-  if (!messages.length) {
-    const li = document.createElement('li');
-    li.className = 'chatEmpty';
-    li.textContent = 'No messages yet. Say hi! 😺';
-    list.appendChild(li);
+// One message as a list row. The name shows only when the sender changes (or after a pause), so a burst of
+// messages reads as one block; that only needs the message before it, so new rows can simply be added at the end.
+function messageRow(m, prev) {
+  const li = document.createElement('li');
+  li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '');
+  li.title = timeOf(m.at);
+  if (!prev || prev.name !== m.name || prev.mine !== m.mine || m.at - prev.at > 5 * 60e3) {
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.innerHTML = m.avatar ? avatarSvg(m.avatar, 18) : '';
+    who.append(`${m.watching ? '👀 ' : ''}${m.mine ? 'You' : m.name} · ${timeOf(m.at)}`);
+    li.appendChild(who);
   }
-  let prev = null;
-  for (const m of messages) {
-    const li = document.createElement('li');
-    li.className = 'msg' + (m.mine ? ' mine' : '') + (bigEmoji(m.text) ? ' big' : '');
-    li.title = timeOf(m.at);
-    // The name only when the sender changes, so a burst of messages reads as one block.
-    if (!prev || prev.name !== m.name || prev.mine !== m.mine || m.at - prev.at > 5 * 60e3) {
-      const who = document.createElement('div');
-      who.className = 'who';
-      who.innerHTML = m.avatar ? avatarSvg(m.avatar, 18) : '';
-      who.append(`${m.watching ? '👀 ' : ''}${m.mine ? 'You' : m.name} · ${timeOf(m.at)}`);
-      li.appendChild(who);
-    }
-    const body = document.createElement('div');
-    body.className = 'text';
-    body.textContent = m.text;
-    li.appendChild(body);
-    list.appendChild(li);
-    prev = m;
-  }
-  // Stay at the bottom for new messages, unless you scrolled up to read older ones.
-  if (nearBottom || messages.at(-1)?.mine) list.scrollTop = list.scrollHeight;
+  const body = document.createElement('div');
+  body.className = 'text';
+  body.textContent = m.text;
+  li.appendChild(body);
+  return li;
+}
+
+function emptyRow() {
+  const li = document.createElement('li');
+  li.className = 'chatEmpty';
+  li.textContent = 'No messages yet. Say hi! 😺';
+  return li;
 }
 
 function updateBadge() {
@@ -77,19 +69,32 @@ function markSeen() {
   store.set('chatSeen:' + code, seenId);
 }
 
-// Called with every state update from the server; redraws only when something new arrived.
-export function renderChat(S) {
-  if (S.code !== code) { // a different room: its message ids start again from 1
-    code = S.code;
-    lastId = 0;
+// A chat event from the server (see sendChat in server.js): the whole history (reset), drawn afresh, or new
+// messages, added at the end without touching the rows already there. A message we already have is skipped, so an
+// event that overlaps the history does no harm. Kept for as long as the page stays in the room.
+export function receiveChat({ code: room, reset, messages: incoming }) {
+  if (room !== code) { // a different room: its message ids start again from 1
+    code = room;
+    messages = [];
     seenId = Number(store.get('chatSeen:' + code) || 0);
+    reset = true;
   }
-  messages = S.chat || [];
-  const newest = messages.at(-1)?.id || 0;
-  if (newest !== lastId) {
-    lastId = newest;
-    drawMessages();
+  const list = $('chatList');
+  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  if (reset) {
+    messages = incoming;
+    list.replaceChildren(...(messages.length ? messages.map((m, i) => messageRow(m, messages[i - 1])) : [emptyRow()]));
+  } else {
+    const fresh = incoming.filter((m) => m.id > (messages.at(-1)?.id || 0));
+    if (!fresh.length) return;
+    list.querySelector('.chatEmpty')?.remove();
+    for (const m of fresh) {
+      list.appendChild(messageRow(m, messages.at(-1)));
+      messages.push(m);
+    }
   }
+  // Stay at the bottom for new messages, unless you scrolled up to read older ones.
+  if (nearBottom || messages.at(-1)?.mine) list.scrollTop = list.scrollHeight;
   markSeen();
   updateBadge();
 }
