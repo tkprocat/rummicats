@@ -7,7 +7,7 @@ export const duration = (s) => (s < 60 ? `${s} sec` : `${s / 60} min`);
 let drawn = null;
 
 export function renderRules(S) {
-  const key = `${S.turnLimit}|${S.idleLimit}|${S.glow}|${S.public}|${S.started}`;
+  const key = `${S.turnLimit}|${S.idleLimit}|${S.glow}|${S.public}|${S.awayAfter}|${S.started}`;
   if (key === drawn) return;
   drawn = key;
 
@@ -63,6 +63,7 @@ export function renderRules(S) {
     ['First meld:', 'your first play must be worth 30 points or more (each cat is worth its number), using only cats from your paws.'],
     ['Each turn:', 'play at least one cat from your paws, or draw a cat to end your turn. After your first meld you can rearrange anything on the table, as long as every set is valid when you press Done.'],
     ['Following a turn:', 'an orange dot marks cats placed from the paws this turn, and a blue ring marks cats moved on the table.'],
+    ['Away:', `if you're not connected when your turn comes (tab closed, connection lost), you draw a cat after ${duration(S.awayAfter)}, unless you come back first. The 📴 countdown shows it.`],
     ['Winning:', 'first to empty their paws wins. When the pile runs out and everyone passes, the lowest hand wins.'],
   ]);
 }
