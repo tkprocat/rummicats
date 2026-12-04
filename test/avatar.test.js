@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const Avatar = require('../public/avatar.js');
-const { actions, rooms, viewFor, config } = require('../server.js');
+const { actions, rooms, viewFor, chatFor, config } = require('../server.js');
 
 test('clean keeps known choices and replaces anything else with a default', () => {
   const av = Avatar.clean({ ears: 'fold', fur: 'black', pattern: 'calico', eye: 'javascript:alert(1)', mouth: '<b>', extra: { x: 1 }, toString: 'x' });
@@ -54,7 +54,7 @@ test('avatars are cleaned on join, shown to everyone, changeable, and bots get o
   actions.chat({ text: 'hi' }, room, a);
   const view = viewFor(room, b);
   assert.deepStrictEqual(view.players.map((p) => p.avatar), room.players.map((p) => p.avatar));
-  assert.deepStrictEqual(view.chat[0].avatar, a.avatar);
+  assert.deepStrictEqual(chatFor(room, b)[0].avatar, a.avatar);
   rooms.delete(code);
 });
 

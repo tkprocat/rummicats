@@ -20,7 +20,7 @@ import { renderLobby, initLobby } from './lobby.js';
 import { loadLeaderboard } from './leaderboard.js';
 import { initOpenRooms, loadOpenRooms } from './openRooms.js';
 import { initNotify, notifyTurn } from './notify.js';
-import { initChat, renderChat } from './chat.js';
+import { initChat, receiveChat } from './chat.js';
 import { renderRules } from './roomRules.js';
 import { initCompact } from './compact.js';
 import { renderTurnStatus } from './turnStatus.js';
@@ -48,10 +48,12 @@ function listen() {
     syncPaws();
     syncWork();
     render();
-    renderChat(S); // separate from render(), which waits while you drag a cat
     renderRules(S);
     notifyTurn(S, myTurn());
   };
+  // Chat comes as events of its own, only when it changes (see sendChat in server.js), and is drawn straight away,
+  // even while you drag a cat.
+  events.addEventListener('chat', (e) => receiveChat(JSON.parse(e.data)));
   events.onerror = () => {
     if (events.readyState === EventSource.CLOSED) showLobbyError('Lost the room. It may have expired.');
   };

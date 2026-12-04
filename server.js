@@ -113,9 +113,6 @@ function viewFor(room, member) {
     table: room.table,
     draft: room.draft,
     log: room.log,
-    chat: room.chat.map((c) => ({
-      id: c.id, name: c.name, avatar: c.from.avatar, text: c.text, at: c.at, mine: c.from === member, watching: room.spectators.includes(c.from),
-    })),
     you: seat,
     isHost: room.host === member,
     hand: player ? player.hand : [],
@@ -130,6 +127,29 @@ function viewFor(room, member) {
 function broadcast(room) {
   for (const m of members(room))
     for (const res of m.clients) res.write(`data: ${JSON.stringify(viewFor(room, m))}\n\n`);
+}
+
+// Chat travels on the same event stream as the game, but as its own `chat` events and only when it changes, so the
+// game updates (sent on every move, even while someone drags cats around) never carry it. A `reset` is the whole
+// history, sent when a page connects and whenever old messages look different (an avatar change, someone switching
+// between playing and watching); otherwise it's just the new message.
+// Each member sees which messages are theirs and who was watching. No tokens.
+function chatFor(room, member, list = room.chat) {
+  return list.map((c) => ({
+    id: c.id, name: c.name, avatar: c.from.avatar, text: c.text, at: c.at, mine: c.from === member, watching: room.spectators.includes(c.from),
+  }));
+}
+
+const chatEvent = (room, member, list = null) =>
+  `event: chat\ndata: ${JSON.stringify({ code: room.code, reset: !list, messages: chatFor(room, member, list || room.chat) })}\n\n`;
+
+// To everyone in the room: these new messages, or (with none given) the whole history.
+function sendChat(room, list = null) {
+  for (const m of members(room)) {
+    if (!m.clients.size) continue;
+    const event = chatEvent(room, m, list);
+    for (const res of m.clients) res.write(event);
+  }
 }
 
 // Every turn end records what that turn put on the table (nothing for a draw, pass or skip),
@@ -370,13 +390,16 @@ const actions = {
     member.chatTimes = (member.chatTimes || []).filter((t) => now - t < CHAT_WINDOW);
     if (member.chatTimes.length >= CHAT_BURST) throw new Error('Slow down a little 🐾');
     member.chatTimes.push(now);
-    room.chat.push({ id: ++room.chatId, from: member, name: member.name, text, at: now });
+    const message = { id: ++room.chatId, from: member, name: member.name, text, at: now };
+    room.chat.push(message);
     if (room.chat.length > CHAT_KEEP) room.chat.shift();
+    sendChat(room, [message]);
   },
 
   // Change your avatar, any time. Only values from the curated lists are kept (see public/avatar.js).
   avatar({ avatar }, room, member) {
     setAvatar(member, avatar);
+    sendChat(room); // their old messages show the new cat
   },
 
   // Lobby only: switch between a seat and watching.
@@ -393,6 +416,7 @@ const actions = {
       room.players.push(member);
       log(room, `${member.name} took a seat`);
     }
+    sendChat(room); // their messages are marked as watching (or not) for everyone
   },
 
   addBot(_, room, member) {
@@ -558,6 +582,7 @@ const server = http.createServer(async (req, res) => {
     member.clients.add(res);
     member.awayTurns = 0; // back: a later absence draws again before it skips
     room.lastActive = Date.now();
+    res.write(chatEvent(room, member)); // the chat so far, to this page only
     broadcast(room);
     scheduleBot(room); // bots (and away draws) pause while nobody is watching; pick up again. A returning player cancels their own away draw.
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
@@ -590,7 +615,7 @@ const server = http.createServer(async (req, res) => {
         const { room, member } = findMember(body.code, body.token);
         room.lastActive = Date.now(); // only people keep a room alive, not bots playing on their own
         actions[m[1]](body, room, member);
-        broadcast(room);
+        if (m[1] !== 'chat') broadcast(room); // a message goes out as a chat event of its own; the game didn't change
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, ...result }));
@@ -634,4 +659,4 @@ const useStore = (s) => { store = s; };
 // ...and a leaderboard of their own.
 const useLeaderboard = (l) => { leaderboard = l; };
 
-module.exports = { actions, rooms, findMember, server, cleanChat, viewFor, config, restoreRooms, useStore, useLeaderboard };
+module.exports = { actions, rooms, findMember, server, cleanChat, viewFor, chatFor, config, restoreRooms, useStore, useLeaderboard };

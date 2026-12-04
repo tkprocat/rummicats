@@ -110,10 +110,11 @@ test('chat works in the lobby and in the game, for players and spectators, and k
   assert.throws(() => actions.chat({ text: '  \n ' }, room, host), /Empty/);
 
   // Each viewer sees which messages are theirs and who was watching; no tokens leak through the chat
-  const { viewFor } = require('../server.js');
-  const seen = viewFor(room, guest).chat;
+  const { viewFor, chatFor } = require('../server.js');
+  const seen = chatFor(room, guest);
   assert.deepStrictEqual(seen.map((c) => [c.name, c.mine, c.watching]), [['Host', false, false], ['Guest', true, true], ['Host', false, false]]);
-  assert.ok(!JSON.stringify(viewFor(room, guest)).includes(host.token));
+  assert.ok(!JSON.stringify(seen).includes(host.token));
+  assert.strictEqual(viewFor(room, guest).chat, undefined, 'chat is sent on its own, not with every game update');
   rooms.delete(code);
 });
 

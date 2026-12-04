@@ -155,7 +155,8 @@ node --test
 
 ## Files
 
-- `server.js`: HTTP server, rooms, turn handling (Server-Sent Events push state to players and spectators)
+- `server.js`: HTTP server, rooms, turn handling (Server-Sent Events push state to players and spectators; chat goes
+  on the same stream as separate `chat` events, sent only when it changes)
 - `bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
 - `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
 - `openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
@@ -181,6 +182,7 @@ node --test
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
+- `test/chat-events.test.js`: chat sent on its own over the event stream, never inside game updates
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 - `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
 
