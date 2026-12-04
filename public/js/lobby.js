@@ -1,6 +1,6 @@
 // Getting into a room (create or join, with your name remembered in this browser) and the waiting room before a
 // game: seats, bots, and the host's timer and glow settings, which live on the server so everyone sees them.
-import { $, store } from './dom.js';
+import { $, store, flash } from './dom.js';
 import { api, setSession } from './api.js';
 import { myAvatar } from './avatarEditor.js';
 import { S } from './state.js';
@@ -20,28 +20,50 @@ export function renderLobby() {
   $('startBtn').disabled = S.players.length < 2;
   $('waitMsg').textContent = !S.isHost ? 'Waiting for the host to start…'
     : S.players.length < 2 ? 'Needs at least 2 players: invite friends or add bots.' : '';
+
+  // Public or private, next to the room code, in the lobby and during the game. Everyone sees which it is;
+  // only the host can flip it.
+  $('publicSel').checked = !!S.public;
+  $('publicSel').disabled = !S.isHost;
+  $('publicPick').title = (S.public
+    ? 'Public: listed in the lobby, so anyone can join, or watch once the game has started.'
+    : 'Private: only people with the code or invite link can join.') + (S.isHost ? '' : ' The host can change this.');
+}
+
+let open = () => {}; // app.js's connect, set by initLobby
+
+// Join a room by its code, from the code box, an invite link or the public rooms list.
+export async function joinRoom(code) {
+  try {
+    const r = await api('join', { code, name: $('name').value, avatar: myAvatar() });
+    setSession(r.code, r.token);
+    open();
+  } catch (e) {
+    $('lobbyErr').textContent = e.message;
+    throw e;
+  }
 }
 
 // connect: app.js's function that opens the room once we have a seat (or a place watching) in it.
 export function initLobby(connect) {
+  open = connect;
+  $('createPublic').checked = store.get('public') === '1';
+  $('createPublic').onchange = () => store.set('public', $('createPublic').checked ? '1' : '0');
   $('createBtn').onclick = async () => {
     try {
-      const r = await api('create', { name: $('name').value, avatar: myAvatar() });
+      const r = await api('create', { name: $('name').value, avatar: myAvatar(), public: $('createPublic').checked });
       setSession(r.code, r.token);
       connect();
     } catch (e) { $('lobbyErr').textContent = e.message; }
   };
-  $('joinBtn').onclick = async () => {
-    const code = $('codeInput').value.trim().toUpperCase();
-    try {
-      const r = await api('join', { code, name: $('name').value, avatar: myAvatar() });
-      setSession(r.code, r.token);
-      connect();
-    } catch (e) { $('lobbyErr').textContent = e.message; }
-  };
+  $('joinBtn').onclick = () => joinRoom($('codeInput').value.trim().toUpperCase()).catch(() => {});
   $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') $('joinBtn').click(); };
   $('name').value = store.get('name') || '';
   $('name').onchange = () => store.set('name', $('name').value);
+  $('publicSel').onchange = () => api('visibility', { public: $('publicSel').checked }).catch((e) => {
+    $('publicSel').checked = !$('publicSel').checked; // put it back, the server said no
+    flash(e.message);
+  });
 
   // The waiting room. Errors show under the Start button.
   const waitErr = (e) => ($('waitMsg').textContent = e.message);

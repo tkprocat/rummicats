@@ -20,7 +20,7 @@ function toSaved(room) {
     host: room.host ? room.host.token : null,
     started: room.started, turn: room.turn, turnId: room.turnId,
     pool: room.pool, table: room.table, lastPlayed: room.lastPlayed, passes: room.passes,
-    turnLimit: room.turnLimit, idleLimit: room.idleLimit, glow: room.glow,
+    turnLimit: room.turnLimit, idleLimit: room.idleLimit, glow: room.glow, public: room.public,
     log: room.log, chatId: room.chatId,
     chat: room.chat.map((c) => ({ id: c.id, from: c.from.token, name: c.name, text: c.text, at: c.at })),
     lastActive: room.lastActive,
@@ -41,7 +41,7 @@ function fromSaved(data, blank) {
     players: data.players.map(member),
     spectators: data.spectators.map(member),
   });
-  for (const key of ['started', 'turn', 'turnId', 'pool', 'table', 'lastPlayed', 'passes', 'turnLimit', 'idleLimit', 'glow', 'log', 'chatId', 'lastActive'])
+  for (const key of ['started', 'turn', 'turnId', 'pool', 'table', 'lastPlayed', 'passes', 'turnLimit', 'idleLimit', 'glow', 'public', 'log', 'chatId', 'lastActive'])
     if (data[key] !== undefined) room[key] = data[key];
   const byToken = new Map([...room.players, ...room.spectators].map((m) => [m.token, m]));
   room.host = byToken.get(data.host) || room.players.find((m) => !m.bot) || null;
