@@ -1,13 +1,15 @@
 // The leaderboard: all-time standings of everyone who finished a game with at least one other person.
 // Every game that counts is kept in memory and, given a folder (the server passes DATA_DIR), also appended to
 // results.jsonl there, one game per line, so the standings survive restarts and updates. Each line has the
-// time it was played, so weekly or monthly standings can be worked out later from the same file.
+// time it was played, which gives the standings for this week and this month as well as for all time.
 const fs = require('fs');
 const path = require('path');
-const { gameResult, standings } = require('./score.js');
+const { gameResult, standings, nameKey, periodStart, PERIODS } = require('./score.js');
 
 const FILE = 'results.jsonl';
 const LIMIT = 10; // rows shown in the lobby
+// Weeks start on Monday and months on the 1st, at midnight in this time zone.
+const TIME_ZONE = process.env.LEADERBOARD_TZ || 'Europe/Copenhagen';
 
 // A saved line that's still usable: anything else (a half-written line after a crash, a hand edit) is skipped.
 const isResult = (r) => r && Number.isFinite(r.at) && Array.isArray(r.players) && r.players.every(
@@ -33,10 +35,10 @@ function load(file) {
 }
 
 // dir: where to keep results.jsonl, or null to keep them in memory only (lost on restart).
-function createLeaderboard(dir) {
+function createLeaderboard(dir, timeZone = TIME_ZONE) {
   const file = dir ? path.join(dir, FILE) : null;
   const results = file ? load(file) : [];
-  let cached = null; // standings, worked out again only after a new result
+  const cached = new Map(); // period -> { since, rows }, worked out again after a new result or when a period turns over
   return {
     file,
     // A finished game (see gameResult for the players' shape). Returns the result if it counted, else null.
@@ -44,7 +46,7 @@ function createLeaderboard(dir) {
       const result = gameResult(players, at);
       if (!result) return null;
       results.push(result);
-      cached = null;
+      cached.clear();
       // A failed write is logged rather than thrown: the game still ends normally and the result still counts
       // until the next restart.
       if (file) {
@@ -52,11 +54,26 @@ function createLeaderboard(dir) {
       }
       return result;
     },
-    top(limit = LIMIT) {
-      if (!cached) cached = standings(results, Infinity);
-      return cached.slice(0, limit);
+    // When the period's standings start (0 for all time), and its rows, best first. An unknown period means all time.
+    period(period = 'all', limit = LIMIT, now = Date.now()) {
+      if (!PERIODS.includes(period)) period = 'all';
+      const since = periodStart(period, now, timeZone);
+      let entry = cached.get(period);
+      if (!entry || entry.since !== since) {
+        entry = { since, rows: standings(results.filter((r) => r.at >= since), Infinity) };
+        cached.set(period, entry);
+      }
+      return { period, since, players: entry.rows.slice(0, limit) };
+    },
+    top(limit = LIMIT, period = 'all', now = Date.now()) {
+      return this.period(period, limit, now).players;
+    },
+    // Whether this name is the all-time #1: the champion, who wears the crown.
+    isChampion(name) {
+      const best = this.top(1)[0];
+      return !!best && nameKey(best.name) === nameKey(name);
     },
   };
 }
 
-module.exports = { createLeaderboard, LIMIT };
+module.exports = { createLeaderboard, LIMIT, TIME_ZONE };

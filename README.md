@@ -58,14 +58,21 @@ Saving only happens when `DATA_DIR` is set; the image sets it to `/data`. To try
 
 ## Leaderboard
 
-The lobby shows the **🏆 leaderboard**: the top 10 players of all time, with games played, wins, total score and
-average score per game. Players are matched by name (ignoring capitals and spaces), so use the same name each time.
+The lobby shows the **🏆 leaderboard**: the top 10 players of **this week**, **this month** or **all time** (switch
+between them in the card; your choice is remembered), with games played, wins, total score and average score per
+game. Weeks start on Monday and months on the 1st, at midnight Danish time; set `LEADERBOARD_TZ` to another
+[IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (say `UTC`) to change that. Players are matched by name (ignoring capitals and spaces), so use the same name each time.
 Only games with at least two people count; bots and players who left the name blank never get a row.
 Scoring is standard Rummikub: the winner scores the points left in everyone else's paws, and everyone else loses
 the points left in their own. When nobody can play, the lowest hand wins the difference to each other hand.
 
 Results are kept with the saved games, in `results.jsonl` in `DATA_DIR` (one finished game per line, with the time it
 was played). Without `DATA_DIR`, the leaderboard starts empty again after every restart.
+
+The all-time #1 is the **champion**: their cat wears the 👑 crown in every room (on the player cards, the turn cat,
+in chat and in the win dialog), in place of the extra they picked, for as long as they hold the top spot. Their
+own choice comes back once they lose it. Like the leaderboard it goes by name, so it's a bit of fun rather than proof;
+bots and players who left the name blank never wear it.
 
 ## Public and private rooms
 

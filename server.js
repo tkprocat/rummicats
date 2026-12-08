@@ -88,6 +88,15 @@ function log(room, text) {
 // The host is whoever created the room, seated or watching; they add bots and start the game.
 const members = (room) => [...room.players, ...room.spectators];
 
+// A member's cat as everyone sees it: the leaderboard's all-time #1 wears the crown in place of the extra they
+// picked, for as long as they hold the top spot. Their saved choice is left alone. Bots and people who never typed a
+// name can't hold it, even with the champion's name.
+const isChampion = (member) => !member.bot && !member.anonymous && leaderboard.isChampion(member.name);
+function shownAvatar(member) {
+  if (!member.avatar || member.avatar.photo || !isChampion(member)) return member.avatar;
+  return { ...member.avatar, extra: 'crown' };
+}
+
 // What one member is allowed to see. Spectators get the same view as a player, minus a hand.
 function viewFor(room, member) {
   const seat = room.players.indexOf(member); // -1 for a spectator
@@ -119,9 +128,10 @@ function viewFor(room, member) {
     hand: player ? player.hand : [],
     hasMelded: player ? player.melded : false,
     players: room.players.map((p) => ({
-      name: p.name, avatar: p.avatar, count: p.hand.length, melded: p.melded, bot: !!p.bot, host: room.host === p, online: !!p.bot || p.clients.size > 0,
+      name: p.name, avatar: shownAvatar(p), count: p.hand.length, melded: p.melded, bot: !!p.bot, host: room.host === p, online: !!p.bot || p.clients.size > 0,
+      ...(isChampion(p) ? { champion: true } : {}),
     })),
-    spectators: room.spectators.map((s) => ({ name: s.name, avatar: s.avatar, host: room.host === s, online: s.clients.size > 0 })),
+    spectators: room.spectators.map((s) => ({ name: s.name, avatar: shownAvatar(s), host: room.host === s, online: s.clients.size > 0 })),
   };
 }
 
@@ -137,7 +147,7 @@ function broadcast(room) {
 // Each member sees which messages are theirs and who was watching. No tokens.
 function chatFor(room, member, list = room.chat) {
   return list.map((c) => ({
-    id: c.id, name: c.name, avatar: c.from.avatar, text: c.text, at: c.at, mine: c.from === member, watching: room.spectators.includes(c.from),
+    id: c.id, name: c.name, avatar: shownAvatar(c.from), text: c.text, at: c.at, mine: c.from === member, watching: room.spectators.includes(c.from),
     // An image is fetched on its own (GET /chat-image); the message only says how big it is, or that it's gone.
     ...(c.image ? { image: room.images.has(c.id) ? { w: c.image.w, h: c.image.h } : { gone: true } } : {}),
   }));
@@ -319,11 +329,12 @@ function finish(room, winner, why) {
   room.idleEnds = null;
   room.awayEnds = null;
   room.autoTurn = null;
-  room.over = { winner: winner.name, why, scores: room.players.map((p) => ({ name: p.name, avatar: p.avatar, penalty: Rules.handPenalty(p.hand) })) };
   log(room, `🏆 ${winner.name} wins! ${why}`);
   leaderboard.record(room.players.map((p) => ({
     name: p.name, bot: !!p.bot, anonymous: !!p.anonymous, penalty: Rules.handPenalty(p.hand), won: p === winner,
   })));
+  // After recording, so a win that makes someone the all-time #1 shows them crowned straight away.
+  room.over = { winner: winner.name, why, scores: room.players.map((p) => ({ name: p.name, avatar: shownAvatar(p), penalty: Rules.handPenalty(p.hand) })) };
   forget(room.code); // finished games aren't kept across a restart
 }
 
@@ -641,7 +652,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-    return res.end(JSON.stringify({ ok: true, players: leaderboard.top() }));
+    return res.end(JSON.stringify({ ok: true, ...leaderboard.period(url.searchParams.get('period') || 'all') }));
   }
 
   // Chat images: uploaded as raw bytes (not JSON, so the 100 KB JSON limit doesn't apply), and fetched by members
@@ -677,7 +688,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/rooms' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-    return res.end(JSON.stringify({ ok: true, rooms: OpenRooms.listOpenRooms(rooms) }));
+    return res.end(JSON.stringify({ ok: true, rooms: OpenRooms.listOpenRooms(rooms, shownAvatar) }));
   }
 
   const m = url.pathname.match(/^\/api\/(\w+)$/);

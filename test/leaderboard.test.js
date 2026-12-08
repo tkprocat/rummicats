@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { gameResult, standings } = require('../leaderboard/score.js');
+const { gameResult, standings, periodStart } = require('../leaderboard/score.js');
 const { createLeaderboard } = require('../leaderboard');
-const { actions, rooms, server, useLeaderboard } = require('../server.js');
+const { actions, rooms, server, useLeaderboard, viewFor, chatFor } = require('../server.js');
 const Persist = require('../persist.js');
 const { TILES, COLORS } = require('../public/rules.js');
 
@@ -138,8 +138,98 @@ test('GET /api/leaderboard returns the standings', async (t) => {
   t.after(() => useLeaderboard(createLeaderboard(null)));
   await new Promise((resolve) => server.listen(0, resolve));
   t.after(() => server.close());
-  const res = await fetch(`http://localhost:${server.address().port}/api/leaderboard`);
+  const base = `http://localhost:${server.address().port}/api/leaderboard`;
+  const res = await fetch(base);
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.deepEqual(data, { ok: true, players: lb.top() });
+  assert.deepEqual(data, { ok: true, period: 'all', since: 0, players: lb.top() });
+  const week = await (await fetch(`${base}?period=week`)).json();
+  assert.equal(week.period, 'week');
+  assert.ok(week.since > 0 && week.since <= Date.now());
+  assert.deepEqual(week.players, lb.top(), 'a game just played counts this week');
+  assert.equal((await (await fetch(`${base}?period=month`)).json()).period, 'month');
+  assert.equal((await (await fetch(`${base}?period=year`)).json()).period, 'all', 'anything else means all time');
+});
+
+// ---- This week, this month ----
+
+const utc = (iso) => Date.parse(iso);
+const iso = (ms) => new Date(ms).toISOString();
+
+test('weeks start on Monday and months on the 1st, at midnight in the chosen time zone', () => {
+  const cph = (period, at) => iso(periodStart(period, utc(at), 'Europe/Copenhagen'));
+  assert.equal(cph('week', '2026-12-02T12:00:00Z'), '2026-11-29T23:00:00.000Z', 'a Wednesday: back to Monday 00:00 CET');
+  assert.equal(cph('week', '2026-12-06T22:59:59Z'), '2026-11-29T23:00:00.000Z', 'Sunday, one second before midnight');
+  assert.equal(cph('week', '2026-12-06T23:00:00Z'), '2026-12-06T23:00:00.000Z', 'Monday midnight starts a new week');
+  assert.equal(cph('week', '2026-11-30T22:30:00Z'), '2026-11-29T23:00:00.000Z', 'late on Monday, still that Monday');
+  assert.equal(cph('month', '2026-12-04T10:00:00Z'), '2026-11-30T23:00:00.000Z');
+  assert.equal(cph('month', '2026-11-30T23:30:00Z'), '2026-11-30T23:00:00.000Z', 'just past midnight on the 1st');
+  assert.equal(cph('month', '2026-01-15T10:00:00Z'), '2025-12-31T23:00:00.000Z', 'into the year before');
+  // Summer time starts on Sunday 29 March 2026 and ends on Sunday 25 October 2026.
+  assert.equal(cph('week', '2026-03-29T12:00:00Z'), '2026-03-22T23:00:00.000Z', 'the Sunday clocks go forward');
+  assert.equal(cph('week', '2026-03-30T10:00:00Z'), '2026-03-29T22:00:00.000Z', 'the Monday after, in summer time');
+  assert.equal(cph('month', '2026-04-01T10:00:00Z'), '2026-03-31T22:00:00.000Z');
+  assert.equal(cph('week', '2026-10-26T10:00:00Z'), '2026-10-25T23:00:00.000Z', 'the Monday after clocks go back');
+  assert.equal(iso(periodStart('week', utc('2026-01-01T10:00:00Z'), 'UTC')), '2025-12-29T00:00:00.000Z');
+  assert.equal(periodStart('all', Date.now(), 'UTC'), 0);
+  assert.equal(periodStart('nonsense', Date.now(), 'UTC'), 0);
+});
+
+test('each period counts only the games played in it, and a new week starts a fresh board', () => {
+  const lb = createLeaderboard(null, 'UTC');
+  lb.record([person('Ann', 0, true), person('Bob', 10)], utc('2026-11-10T12:00:00Z')); // last month
+  lb.record([person('Bob', 0, true), person('Cy', 5)], utc('2026-12-01T12:00:00Z')); // this month, last week
+  lb.record([person('Cy', 0, true), person('Ann', 3)], utc('2026-12-08T12:00:00Z')); // this week
+  const now = utc('2026-12-09T12:00:00Z');
+  const names = (period, at = now) => lb.top(10, period, at).map((p) => [p.name, p.games, p.total]);
+  assert.deepEqual(names('week'), [['Cy', 1, 3], ['Ann', 1, -3]]);
+  assert.deepEqual(names('month'), [['Bob', 1, 5], ['Cy', 2, -2], ['Ann', 1, -3]]);
+  assert.deepEqual(names('all'), [['Bob', 2, -5], ['Ann', 2, 7], ['Cy', 2, -2]].sort((a, b) => b[2] - a[2]));
+  assert.equal(lb.period('week', 10, now).since, utc('2026-12-07T00:00:00Z'));
+  assert.deepEqual(names('week', utc('2026-12-14T00:00:00Z')), [], 'Monday: a fresh week, without restarting');
+  assert.deepEqual(names('week'), [['Cy', 1, 3], ['Ann', 1, -3]], 'asking about an earlier time works again');
+});
+
+// ---- The champion's crown ----
+
+test('the all-time #1 wears the crown in place of their extra, everywhere their cat is shown', (t) => {
+  const lb = createLeaderboard(null);
+  lb.record([person('ann', 0, true), person('Bob', 20)]);
+  useLeaderboard(lb);
+  t.after(() => useLeaderboard(createLeaderboard(null)));
+  assert.equal(lb.isChampion(' ANN '), true);
+  assert.equal(lb.isChampion('Bob'), false);
+  assert.equal(createLeaderboard(null).isChampion('Ann'), false, 'nobody before any game');
+
+  const { code } = actions.create({ name: 'Ann', avatar: { extra: 'glasses' } });
+  actions.join({ code, name: 'Bob', avatar: { extra: 'bow' } });
+  const room = rooms.get(code);
+  actions.addBot({}, room, room.players[0]);
+  const [ann, bob, mochi] = room.players;
+  mochi.name = 'Ann'; // a bot never wears it, even with the champion's name
+  actions.join({ code, name: '  ' }); // and nor does someone with no name
+  actions.chat({ text: 'hi' }, room, ann);
+
+  const view = viewFor(room, bob);
+  assert.equal(view.players[0].avatar.extra, 'crown');
+  assert.equal(view.players[0].champion, true);
+  assert.equal(view.players[1].avatar.extra, 'bow');
+  assert.equal(view.players[1].champion, undefined);
+  assert.equal(view.players[2].champion, undefined);
+  assert.equal(view.players[3].champion, undefined);
+  assert.equal(ann.avatar.extra, 'glasses', 'their own choice is kept');
+  assert.equal(chatFor(room, bob, room.chat)[0].avatar.extra, 'crown');
+  actions.spectate({}, room, ann);
+  assert.equal(viewFor(room, bob).spectators[0].avatar.extra, 'crown', 'watching too');
+  stopTimers(room);
+});
+
+test('winning the top spot shows the crown in the win dialog straight away', (t) => {
+  const lb = createLeaderboard(null);
+  useLeaderboard(lb);
+  t.after(() => useLeaderboard(createLeaderboard(null)));
+  const { room, mover } = playToTheEnd((room, code) => actions.join({ code, name: 'Bob' }));
+  const scores = Object.fromEntries(room.over.scores.map((s) => [s.name, s.avatar.extra]));
+  assert.equal(scores[mover.name], 'crown');
+  assert.notEqual(scores[room.players.find((p) => p !== mover).name], 'crown');
 });
