@@ -106,7 +106,7 @@ test('a reorder alone survives an idle turn skip', async () => {
   stopTimers(room);
 });
 
-test('an idle player has their moves undone and their turn skipped, without drawing', async () => {
+test('an idle player has their moves undone and draws a cat', async () => {
   const room = idleGame(60);
   const player = current(room);
   const handBefore = player.hand.length;
@@ -114,7 +114,7 @@ test('an idle player has their moves undone and their turn skipped, without draw
   actions.draft({ table: [[player.hand[0]]] }, room, player); // a move restarts the clock...
   await new Promise((resolve) => realSetTimeout(resolve, 80)); // ...but then nothing for too long
   assert.notStrictEqual(current(room), player, 'turn moved on');
-  assert.strictEqual(player.hand.length, handBefore, 'no cat drawn');
+  assert.strictEqual(player.hand.length, handBefore + 1, 'drew one cat');
   assert.deepStrictEqual(room.table, [], 'moves undone');
   assert.strictEqual(room.draft, null);
   assert.ok(room.log.some((l) => l.includes('was idle')));

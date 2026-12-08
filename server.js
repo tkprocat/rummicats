@@ -269,8 +269,9 @@ function startClock(room) {
 }
 
 // Idle timer (optional). It starts again every time the player moves a cat; if they don't move one for that long,
-// their moves are undone and the turn goes to the next player, without drawing. With an empty pile it counts as a
-// pass, so a game where nobody can play still ends. Bots never sit idle, so their turns don't get one.
+// their moves are undone and they draw a cat, like running out of time on the turn timer, so sitting a turn out
+// never beats playing. With an empty pile it counts as a pass, so a game where nobody can play still ends. Bots
+// never sit idle, so their turns don't get one.
 function startIdle(room) {
   clearTimeout(room.idleClock);
   room.idleEnds = null;
@@ -281,8 +282,10 @@ function startIdle(room) {
   room.idleClock = setTimeout(() => {
     try {
       if (room.turnId !== turnId || room.over) return;
-      log(room, `💤 ${player.name} was idle, turn skipped`);
-      skipTurn(room, player);
+      log(room, `💤 ${player.name} was idle`);
+      if (room.draft && sameGroups(room.table, room.draft)) room.table = room.draft; // a reorder alone is kept
+      room.draft = null;
+      drawCats(room, player, 1);
       broadcast(room);
     } catch (e) {
       console.error(`Idle timer failed in room ${room.code}:`, e);

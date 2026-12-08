@@ -42,7 +42,7 @@ export function renderRules(S) {
       ? `${duration(S.turnLimit)} per turn. When it runs out, your moves are undone and you draw a cat (3 cats if you left the table invalid).`
       : 'off. Take as long as you like.'],
     ['💤 Idle timer:', S.idleLimit
-      ? `${duration(S.idleLimit)}. Moving a cat restarts it. If you don't move a cat in time, your moves are undone and your turn is skipped (you don't draw).`
+      ? `${duration(S.idleLimit)}. Moving a cat restarts it. If you don't move a cat in time, your moves are undone and you draw a cat.`
       : 'off.'],
     ['✨ Glow:', S.glow
       ? 'on. The cats the last player put on the table glow until the next player starts moving cats. The cat you just drew glows too.'
