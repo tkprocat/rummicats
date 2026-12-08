@@ -144,7 +144,7 @@ Smoky and Pinky. Two rainbow **Wild** cats (★) are jokers.
 - After that you can rearrange anything on the table, as long as every set is valid when you press Done and you played at least one cat.
 - Each turn you either play at least one cat from your paws, or draw a cat. Drawing ends your turn.
 - Optional turn timer (host picks 1, 2 or 3 minutes before starting). If time runs out your moves are undone and you draw a cat, or 3 cats if you left the table invalid.
-- Optional idle timer (host picks 30 seconds to 5 minutes). Moving a cat restarts it; if you don't move one in time, your moves are undone and your turn is skipped without drawing. With an empty pile an idle turn counts as a pass. Bots never get one.
+- Optional idle timer (host picks 30 seconds to 5 minutes). Moving a cat restarts it; if you don't move one in time, your moves are undone and you draw a cat, as when the turn timer runs out. With an empty pile an idle turn counts as a pass. Bots never get one.
 - The host's timer picks show up for everyone straight away under **📜 Rules** next to the invite link, along with these rules. Both countdowns show at the top right during a turn.
 - When the pile is empty, you pass; if everyone passes, the lowest hand wins.
 - First to empty their paws wins.
@@ -195,6 +195,7 @@ node --test
 - `public/art/*.svg`: the cats, kittens and holiday decorations, editable in any design tool (see `public/art/README.md`)
 - `test/replay.test.js`: rule tests (Node's built-in test runner, no dependencies)
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
+- `test/turn-timers.test.js`: what a player draws when the turn or idle timer ends their turn, with either or both set
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
