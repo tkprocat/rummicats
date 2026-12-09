@@ -6,7 +6,8 @@ const LIMIT = 20; // rooms listed at most, waiting rooms first, then the most re
 
 const online = (m) => !m.bot && m.clients.size > 0;
 
-function listOpenRooms(rooms) {
+// avatarOf: how each player's cat is shown (the server crowns the leaderboard's champion).
+function listOpenRooms(rooms, avatarOf = (p) => p.avatar) {
   const open = [...rooms.values()].filter((room) =>
     room.public && !room.over && [...room.players, ...room.spectators].some(online));
   open.sort((a, b) => Number(a.started) - Number(b.started) || b.lastActive - a.lastActive);
@@ -15,7 +16,7 @@ function listOpenRooms(rooms) {
     started: room.started,
     host: room.host ? room.host.name : null,
     players: room.players.map((p) => ({
-      name: p.name, avatar: p.avatar, bot: !!p.bot, ...(room.started ? { count: p.hand.length } : {}),
+      name: p.name, avatar: avatarOf(p), bot: !!p.bot, ...(room.started ? { count: p.hand.length } : {}),
     })),
     watching: room.spectators.length,
     turnLimit: room.turnLimit,

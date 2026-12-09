@@ -55,7 +55,15 @@
       </div>
     </div>
     <div class="card" id="leaderboardCard">
-      <h2 class="cardTitle">🏆 Leaderboard</h2>
+      <div class="lbHead">
+        <h2 class="cardTitle">🏆 Leaderboard</h2>
+        <div class="periods" role="radiogroup" aria-label="Leaderboard period">
+          <label><input type="radio" name="lbPeriod" value="week">Week</label>
+          <label><input type="radio" name="lbPeriod" value="month">Month</label>
+          <label><input type="radio" name="lbPeriod" value="all">All time</label>
+        </div>
+      </div>
+      <p id="leaderboardSince" class="leaderboardNote">&nbsp;</p>
       <table id="leaderboard" class="leaderboard">
         <thead>
           <tr>

@@ -47,4 +47,31 @@ function standings(results, limit = 10) {
     .slice(0, limit);
 }
 
-module.exports = { gameResult, standings, nameKey, MIN_HUMANS };
+// ---- Periods: this week, this month, or all time ----
+
+const PERIODS = ['week', 'month', 'all'];
+
+// How far a time zone is ahead of UTC at a moment, in ms (negative when behind).
+function zoneOffset(at, timeZone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(at).map((p) => [p.type, Number(p.value)]));
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(at / 1000) * 1000;
+}
+
+// When the current period started, as a time in ms: midnight on Monday this week, or on the 1st this month, in
+// the given time zone (so the board turns over at local midnight, daylight saving included). 0 for all time.
+function periodStart(period, now = Date.now(), timeZone = 'UTC') {
+  if (period !== 'week' && period !== 'month') return 0;
+  const local = new Date(now + zoneOffset(now, timeZone)); // the zone's wall clock, read with the UTC getters
+  let y = local.getUTCFullYear();
+  let m = local.getUTCMonth();
+  let d = period === 'month' ? 1 : local.getUTCDate() - ((local.getUTCDay() + 6) % 7); // back to Monday
+  const wall = Date.UTC(y, m, d); // that midnight on the wall clock (Date.UTC handles days before the 1st)
+  // Turn the wall clock time back into a moment: the zone's offset at midnight may differ from now's.
+  let at = wall - zoneOffset(wall, timeZone);
+  at = wall - zoneOffset(at, timeZone);
+  return at;
+}
+
+module.exports = { gameResult, standings, nameKey, periodStart, PERIODS, MIN_HUMANS };

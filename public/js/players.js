@@ -21,6 +21,7 @@ export function renderPlayers() {
       `${p.bot ? '🤖 ' : ''}<span class="n"></span>${i === S.you ? ' (you)' : ''}<br>` +
       (S.started ? `${p.count} ${p.count === 1 ? 'cat' : 'cats'}${ownMeld ? ` · First meld: ${points} / 30` : p.melded ? '' : ' · not melded'}` : p.host ? 'host' : p.bot ? 'bot' : '') + '</div>';
     d.querySelector('.n').textContent = p.name;
+    if (p.champion) d.querySelector('.n').title = '👑 All-time #1 on the leaderboard';
     if (i === S.you) { // tap your own cat to change it
       const pav = d.querySelector('.pav');
       pav.classList.add('mine');
