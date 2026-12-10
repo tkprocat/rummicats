@@ -20,9 +20,12 @@ const waitFor = async (cond, ms = 5000) => {
 
 let base;
 test.before(() => new Promise((r) => server.listen(0, () => { base = `http://localhost:${server.address().port}`; r(); })));
-const streams = new Set();
+// Open pages: each one's abort switch, and its response. The response must stay referenced while the page is open:
+// fetch cancels a response body that nothing refers to once it's garbage collected, which closes the connection and
+// looks to the server exactly like the player leaving, at a random moment.
+const streams = new Map();
 test.afterEach(async () => {
-  for (const s of streams) s.abort();
+  for (const stop of streams.keys()) stop.abort();
   streams.clear();
   for (const room of rooms.values()) {
     await waitFor(() => [...room.players, ...room.spectators].every((m) => m.clients.size === 0));
@@ -36,8 +39,7 @@ test.after(() => new Promise((r) => server.close(r)));
 async function connect(room, member) {
   const before = member.clients.size;
   const stop = new AbortController();
-  streams.add(stop);
-  await fetch(`${base}/events?code=${room.code}&token=${member.token}`, { signal: stop.signal });
+  streams.set(stop, await fetch(`${base}/events?code=${room.code}&token=${member.token}`, { signal: stop.signal }));
   await waitFor(() => member.clients.size === before + 1);
   return async () => {
     const now = member.clients.size;
