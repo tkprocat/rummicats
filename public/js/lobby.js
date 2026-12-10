@@ -27,7 +27,7 @@ export function renderLobby() {
   $('publicSel').disabled = !S.isHost;
   $('publicPick').title = (S.public
     ? 'Public: listed in the lobby, so anyone can join, or watch once the game has started.'
-    : 'Private: only people with the code or invite link can join.') + (S.isHost ? '' : ' The host can change this.');
+    : 'Private: only people with the code or invite link can join, or watch once the game has started.') + (S.isHost ? '' : ' The host can change this.');
 }
 
 let open = () => {}; // app.js's connect, set by initLobby

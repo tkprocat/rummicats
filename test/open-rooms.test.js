@@ -68,12 +68,31 @@ test('anyone can join a started public game to watch it, never to play', () => {
   assert.deepStrictEqual(view.players.map((p) => p.count), handsBefore);
 });
 
-test('a started private game, or a finished public one, still cannot be joined', () => {
+test('a started private game can be watched with its code, but stays off the list', () => {
   const secret = started({ listed: false });
-  assert.throws(() => actions.join({ code: secret.code, name: 'Peek' }), /already started/);
-  const done = started();
-  done.over = { winner: 'Host' };
-  assert.throws(() => actions.join({ code: done.code, name: 'Late' }), /already started/);
+  const handsBefore = secret.players.map((p) => p.hand.length);
+  const { token } = actions.join({ code: secret.code.toLowerCase(), name: 'Friend' });
+  const friend = secret.spectators.find((m) => m.token === token);
+  assert.ok(friend, 'joins as a spectator');
+  assert.strictEqual(secret.players.length, 2, 'no seat taken');
+  assert.ok(secret.log.includes('Friend is watching'));
+  const view = viewFor(secret, friend);
+  assert.strictEqual(view.you, -1);
+  assert.deepStrictEqual(view.hand, []);
+  assert.ok(!JSON.stringify(view.players).includes('"hand"'), 'nobody else\'s hand either');
+  assert.deepStrictEqual(view.players.map((p) => p.count), handsBefore);
+  assert.throws(() => actions.spectate({}, secret, friend), /already started/, 'and can\'t take a seat mid-game');
+  watch(friend);
+  assert.ok(!listOpenRooms(rooms).some((r) => r.code === secret.code), 'still not listed');
+});
+
+test('a finished game, public or private, cannot be joined', () => {
+  for (const listed of [true, false]) {
+    const done = started({ listed });
+    done.over = { winner: 'Host' };
+    assert.throws(() => actions.join({ code: done.code, name: 'Late' }), /finished/);
+    assert.strictEqual(done.spectators.length, 0);
+  }
 });
 
 test('the list shows public rooms someone has open, waiting rooms first, without anything private', () => {
