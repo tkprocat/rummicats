@@ -88,13 +88,15 @@ function log(room, text) {
 // The host is whoever created the room, seated or watching; they add bots and start the game.
 const members = (room) => [...room.players, ...room.spectators];
 
-// A member's cat as everyone sees it: the leaderboard's all-time #1 wears the crown in place of the extra they
-// picked, for as long as they hold the top spot. Their saved choice is left alone. Bots and people who never typed a
-// name can't hold it, even with the champion's name.
-const isChampion = (member) => !member.bot && !member.anonymous && leaderboard.isChampion(member.name);
+// A member's cat as everyone sees it: a leaderboard leader wears a crown (gold, silver or bronze, see crownFor in
+// leaderboard/index.js) on top of their own extra, for as long as they lead. Nobody can pick a crown themselves:
+// Avatar.clean drops it from anything a client sends. Bots, people who never typed a name, and the joke photo never
+// wear one, even with a leader's name.
+const crownOf = (member) =>
+  (member.bot || member.anonymous || !member.avatar || member.avatar.photo ? null : leaderboard.crownFor(member.name));
 function shownAvatar(member) {
-  if (!member.avatar || member.avatar.photo || !isChampion(member)) return member.avatar;
-  return { ...member.avatar, extra: 'crown' };
+  const crown = crownOf(member);
+  return crown ? { ...member.avatar, crown } : member.avatar;
 }
 
 // What one member is allowed to see. Spectators get the same view as a player, minus a hand.
@@ -127,9 +129,9 @@ function viewFor(room, member) {
     isHost: room.host === member,
     hand: player ? player.hand : [],
     hasMelded: player ? player.melded : false,
-    players: room.players.map((p) => ({
-      name: p.name, avatar: shownAvatar(p), count: p.hand.length, melded: p.melded, bot: !!p.bot, host: room.host === p, online: !!p.bot || p.clients.size > 0,
-      ...(isChampion(p) ? { champion: true } : {}),
+    players: room.players.map((p, i, all, crown = crownOf(p)) => ({
+      name: p.name, avatar: crown ? { ...p.avatar, crown } : p.avatar, count: p.hand.length, melded: p.melded, bot: !!p.bot, host: room.host === p, online: !!p.bot || p.clients.size > 0,
+      ...(crown ? { crown } : {}),
     })),
     spectators: room.spectators.map((s) => ({ name: s.name, avatar: shownAvatar(s), host: room.host === s, online: s.clients.size > 0 })),
   };
@@ -333,7 +335,7 @@ function finish(room, winner, why) {
   leaderboard.record(room.players.map((p) => ({
     name: p.name, bot: !!p.bot, anonymous: !!p.anonymous, penalty: Rules.handPenalty(p.hand), won: p === winner,
   })));
-  // After recording, so a win that makes someone the all-time #1 shows them crowned straight away.
+  // After recording, so a win that makes someone a leader shows them crowned straight away.
   room.over = { winner: winner.name, why, scores: room.players.map((p) => ({ name: p.name, avatar: shownAvatar(p), penalty: Rules.handPenalty(p.hand) })) };
   forget(room.code); // finished games aren't kept across a restart
 }

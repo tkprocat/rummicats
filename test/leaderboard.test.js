@@ -190,37 +190,60 @@ test('each period counts only the games played in it, and a new week starts a fr
   assert.deepEqual(names('week'), [['Cy', 1, 3], ['Ann', 1, -3]], 'asking about an earlier time works again');
 });
 
-// ---- The champion's crown ----
+// ---- Crowns: gold, silver and bronze ----
 
-test('the all-time #1 wears the crown in place of their extra, everywhere their cat is shown', (t) => {
+test('the all-time, monthly and weekly leaders wear gold, silver and bronze; only the highest each', () => {
+  const lb = createLeaderboard(null, 'UTC');
+  const now = utc('2026-12-09T12:00:00Z'); // a Wednesday
+  lb.record([person('Gold', 0, true), person('Bob', 100)], utc('2026-10-01T12:00:00Z')); // all time only
+  lb.record([person('Silver', 0, true), person('Bob', 50)], utc('2026-12-01T12:00:00Z')); // this month
+  lb.record([person('Bronze', 0, true), person('Bob', 20)], utc('2026-12-08T12:00:00Z')); // this week
+  assert.deepEqual(['Gold', ' silver ', 'BRONZE', 'Bob', 'Nobody'].map((n) => lb.crownFor(n, now)), ['gold', 'silver', 'bronze', null, null]);
+  const monday = utc('2026-12-14T00:00:00Z');
+  assert.deepEqual(['Gold', 'Silver', 'Bronze'].map((n) => lb.crownFor(n, monday)), ['gold', 'silver', null], 'a new week: nobody wears bronze yet');
+});
+
+test('someone leading every board wears gold, and the crowns below are not passed down', () => {
+  const lb = createLeaderboard(null, 'UTC');
+  const now = utc('2026-12-09T12:00:00Z');
+  lb.record([person('Ann', 0, true), person('Bob', 40)], utc('2026-12-08T12:00:00Z'));
+  assert.deepEqual(['Ann', 'Bob'].map((n) => lb.crownFor(n, now)), ['gold', null]);
+  assert.equal(lb.crownFor('Ann', utc('2027-01-04T12:00:00Z')), 'gold', 'a new month and week: still gold');
+  assert.equal(createLeaderboard(null).crownFor('Ann'), null, 'nobody before any game');
+});
+
+test('a leader wears their crown on top of their own extra, everywhere their cat is shown', async (t) => {
   const lb = createLeaderboard(null);
   lb.record([person('ann', 0, true), person('Bob', 20)]);
   useLeaderboard(lb);
   t.after(() => useLeaderboard(createLeaderboard(null)));
-  assert.equal(lb.isChampion(' ANN '), true);
-  assert.equal(lb.isChampion('Bob'), false);
-  assert.equal(createLeaderboard(null).isChampion('Ann'), false, 'nobody before any game');
 
-  const { code } = actions.create({ name: 'Ann', avatar: { extra: 'glasses' } });
+  const { code } = actions.create({ name: 'Ann', avatar: { extra: 'glasses' }, public: true });
   actions.join({ code, name: 'Bob', avatar: { extra: 'bow' } });
   const room = rooms.get(code);
   actions.addBot({}, room, room.players[0]);
   const [ann, bob, mochi] = room.players;
-  mochi.name = 'Ann'; // a bot never wears it, even with the champion's name
+  mochi.name = 'Ann'; // a bot never wears it, even with a leader's name
   actions.join({ code, name: '  ' }); // and nor does someone with no name
   actions.chat({ text: 'hi' }, room, ann);
 
   const view = viewFor(room, bob);
-  assert.equal(view.players[0].avatar.extra, 'crown');
-  assert.equal(view.players[0].champion, true);
+  assert.deepEqual([view.players[0].avatar.extra, view.players[0].avatar.crown, view.players[0].crown], ['glasses', 'gold', 'gold']);
+  for (const p of view.players.slice(1)) {
+    assert.equal(p.crown, undefined, p.name);
+    assert.equal(p.avatar.crown, undefined, p.name);
+  }
   assert.equal(view.players[1].avatar.extra, 'bow');
-  assert.equal(view.players[1].champion, undefined);
-  assert.equal(view.players[2].champion, undefined);
-  assert.equal(view.players[3].champion, undefined);
-  assert.equal(ann.avatar.extra, 'glasses', 'their own choice is kept');
-  assert.equal(chatFor(room, bob, room.chat)[0].avatar.extra, 'crown');
+  assert.equal(ann.avatar.crown, undefined, 'never stored on their cat');
+  assert.equal(chatFor(room, bob, room.chat)[0].avatar.crown, 'gold');
+  ann.clients.add({ write() {} }); // someone has the public room open, so it's listed
+  await new Promise((resolve) => server.listen(0, resolve));
+  t.after(() => server.close());
+  const listed = (await (await fetch(`http://localhost:${server.address().port}/api/rooms`)).json()).rooms;
+  assert.deepEqual(listed.find((r) => r.code === code).players.map((p) => p.avatar.crown), ['gold', undefined, undefined, undefined]);
+  ann.clients.clear();
   actions.spectate({}, room, ann);
-  assert.equal(viewFor(room, bob).spectators[0].avatar.extra, 'crown', 'watching too');
+  assert.equal(viewFor(room, bob).spectators[0].avatar.crown, 'gold', 'watching too');
   stopTimers(room);
 });
 
@@ -229,7 +252,7 @@ test('winning the top spot shows the crown in the win dialog straight away', (t)
   useLeaderboard(lb);
   t.after(() => useLeaderboard(createLeaderboard(null)));
   const { room, mover } = playToTheEnd((room, code) => actions.join({ code, name: 'Bob' }));
-  const scores = Object.fromEntries(room.over.scores.map((s) => [s.name, s.avatar.extra]));
-  assert.equal(scores[mover.name], 'crown');
-  assert.notEqual(scores[room.players.find((p) => p !== mover).name], 'crown');
+  const crowns = Object.fromEntries(room.over.scores.map((s) => [s.name, s.avatar.crown]));
+  assert.equal(crowns[mover.name], 'gold');
+  assert.equal(crowns[room.players.find((p) => p !== mover).name], undefined);
 });

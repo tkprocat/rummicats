@@ -69,10 +69,12 @@ the points left in their own. When nobody can play, the lowest hand wins the dif
 Results are kept with the saved games, in `results.jsonl` in `DATA_DIR` (one finished game per line, with the time it
 was played). Without `DATA_DIR`, the leaderboard starts empty again after every restart.
 
-The all-time #1 is the **champion**: their cat wears the 👑 crown in every room (on the player cards, the turn cat,
-in chat and in the win dialog), in place of the extra they picked, for as long as they hold the top spot. Their
-own choice comes back once they lose it. Like the leaderboard it goes by name, so it's a bit of fun rather than proof;
-bots and players who left the name blank never wear it.
+Leaders wear a **crown** on their cat in every room (the player cards, the turn cat, chat, the win dialog and the
+public rooms list): **gold** for the all-time #1, **silver** for this month's #1 and **bronze** for this week's #1.
+Someone who leads more than one board wears only the highest, and a lower crown isn't passed down to the #2. The
+crown sits on top of whatever extra the player picked, and goes when they lose the top spot. Crowns can't be picked
+in the avatar editor, so a crown always means a leader. Like the leaderboard it goes by name, so it's a bit of fun
+rather than proof; bots and players who left the name blank never wear one.
 
 ## Public and private rooms
 
@@ -108,7 +110,7 @@ rearrangements yet.
 
 Tap the cat next to your name in the lobby (or your own cat on the player list during a game) to make your avatar:
 ears, eyes, mouth, a coat pattern (tabby, tuxedo, Siamese points, calico, tortoiseshell, spotted, eye patch, split
-face), an extra (bow, flower, glasses, bell collar, crown) and colors from a curated palette. Breed presets fill in a
+face), an extra (bow, flower, glasses, bell collar) and colors from a curated palette. Breed presets fill in a
 look in one tap, and 🎲 picks a random one. Your cat is saved in this browser (localStorage), and it shows on the
 player list and next to your chat messages. Bots get a random cat. The server only accepts values from the lists in
 `public/avatar.js`.
