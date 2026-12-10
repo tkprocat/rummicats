@@ -374,12 +374,13 @@ const actions = {
     return result;
   },
 
-  // Take a seat, or watch if all 4 seats are taken (by people or bots). A public game that has started can still be
-  // joined to watch it; a private one can't, so a room code alone never lets someone look in on a game.
+  // Take a seat, or watch if all 4 seats are taken (by people or bots). A game that has started, public or private,
+  // can still be joined to watch it: the code or invite link is the invitation, and public only adds the room to the
+  // lobby's list. Watchers see the table and chat, never anyone's paws. A finished game has nothing left to watch.
   join({ code, name, avatar }) {
     const room = rooms.get(String(code || '').toUpperCase());
     if (!room) throw new Error('No room with that code');
-    if (room.started && (!room.public || room.over)) throw new Error('That game has already started');
+    if (room.over) throw new Error('That game has finished');
     name = String(name || '').trim().slice(0, 16);
     // No name typed: a placeholder like "Cat 2", left off the leaderboard since every room has one.
     const anonymous = !name;

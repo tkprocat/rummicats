@@ -82,15 +82,17 @@ Rooms are **🔒 private** by default: only people with the code or invite link 
 lobby card to **🌍 Public** before creating a room (the choice is remembered in your browser), or let the host flip
 the slider next to the room code at any time. Public rooms are listed in the lobby under **Public rooms**:
 rooms waiting for players can be joined with one click (or watched once all 4 seats are taken), and public games in
-progress can be watched. A started private game still can't be joined, even with its code. A room is only listed
-while someone has it open, and the list refreshes every few seconds.
+progress can be watched. Any game in progress, public or private, can also be watched by anyone with its code or
+invite link; a finished game can't be joined. A room is only listed while someone has it open, and the list
+refreshes every few seconds.
 
 ## Bots and spectators
 
 In the lobby, the host can fill empty seats with **🤖 bots** (✕ on a bot's chip removes it). Anyone in the lobby
 can press **Watch instead** to give up their seat and spectate; the host stays host while watching, so for testing
 you can watch 4 bots play each other. Spectators see the table and moves live, but no one's hand. A fifth person
-joining a full room becomes a spectator.
+joining a full room becomes a spectator, and so does anyone who joins once the game is running (with the code or
+invite link, or from the public list).
 
 **📴 Away players:** if a player has no page open when their turn comes (tab closed, connection lost), everyone
 sees a 📴 countdown, and unless they come back within 20 seconds they draw a cat, which ends their turn (a pass when
