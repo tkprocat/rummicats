@@ -174,7 +174,8 @@ button.small { padding: 3px 8px; font-size: .8rem; }
 .leaderboard tr.me td { font-weight: 700; }
 .leaderboardNote { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
 .leaderboardNote:empty { display: none; }
-.leaderboard .crown { margin-right: 3px; }
+.leaderboard .crown { margin-right: 4px; }
+.leaderboard .crown svg { vertical-align: -1px; }
 /* Week · Month · All time: radio buttons drawn as one soft pill, the chosen one in ginger. Only colors change. */
 .lbHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .periods { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: .78rem; }

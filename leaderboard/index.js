@@ -68,10 +68,17 @@ function createLeaderboard(dir, timeZone = TIME_ZONE) {
     top(limit = LIMIT, period = 'all', now = Date.now()) {
       return this.period(period, limit, now).players;
     },
-    // Whether this name is the all-time #1: the champion, who wears the crown.
-    isChampion(name) {
-      const best = this.top(1)[0];
-      return !!best && nameKey(best.name) === nameKey(name);
+    // The crown this name wears: gold for the all-time #1, silver for this month's #1, bronze for this week's #1;
+    // only the highest if they lead more than one board, and null for everyone else. A board with no games yet has
+    // no leader. Lower crowns aren't passed down to the #2.
+    crownFor(name, now = Date.now()) {
+      if (!results.length) return null;
+      const key = nameKey(name);
+      for (const [period, crown] of [['all', 'gold'], ['month', 'silver'], ['week', 'bronze']]) {
+        const best = this.period(period, 1, now).players[0];
+        if (best && nameKey(best.name) === key) return crown;
+      }
+      return null;
     },
   };
 }

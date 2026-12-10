@@ -167,7 +167,9 @@
     <circle cx="32" cy="59" r="2.8" fill="#ffd84a" stroke="#b8901f" stroke-width=".6"/>
     <path d="M30.5 60 h3" stroke="#8a6a12" stroke-width=".6" stroke-linecap="round"/>
   </g>
-  <g class="extra-crown">
+  <!-- Not an option to pick: the leaderboard leaders' crown, colored gold, silver or bronze by public/js/art.js.
+       Scaled up around the middle of its base, so it sits on the head and reads at small sizes. -->
+  <g class="extra-crown" transform="translate(32 19) scale(1.3) translate(-32 -19)">
     <polygon class="acc" points="24,19 25,10 28.5,14 32,8 35.5,14 39,10 40,19" fill="#d8322f" stroke-linejoin="round"/>
     <circle cx="32" cy="15" r="1.2" fill="#ffffffcc"/>
     <circle cx="27" cy="16.5" r=".8" fill="#ffffffaa"/>

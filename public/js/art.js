@@ -46,10 +46,13 @@ export const skySvg = () => art('sky', { width: 180, height: 140 });
 
 // A player's avatar (see public/avatar.js) at a size in pixels. The artwork has every option of every part;
 // only the chosen group of each part (named <part>-<option>) is kept. Its colors come from CSS variables.
+// The crown (extra-crown) isn't an option anyone picks: it's kept only for a leaderboard leader, whose cat the server
+// sends with crown: 'gold' | 'silver' | 'bronze', and drawn in that metal on top of their own extra.
 let avatarTemplate = null;
 export function avatarSvg(av, size = 32) {
   // A joke photo the server gave this player (see KAT_JOKE in server.js). Only this fixed file, never a URL from anyone.
   if (av && av.photo === 'kat') return `<img class="avatar photo" src="art/kat.jpg" width="${size}" height="${size}" alt="" aria-hidden="true">`;
+  const crown = av && Object.hasOwn(window.Avatar.CROWNS, av.crown) ? window.Avatar.CROWNS[av.crown] : null;
   av = window.Avatar.clean(av);
   if (!avatarTemplate) {
     const t = document.createElement('template');
@@ -61,6 +64,13 @@ export function avatarSvg(av, size = 32) {
     const m = el.getAttribute('class').match(/^(ears|eyes|mouth|pattern|extra)-(\w+)$/);
     // Only real options count, so a class like mouth-line (a color hook) is never mistaken for one.
     if (m && Object.hasOwn(window.Avatar.PARTS[m[1]].options, m[2]) && av[m[1]] !== m[2]) el.remove();
+  }
+  const crownArt = svg.querySelector('.extra-crown');
+  if (crownArt && !crown) crownArt.remove();
+  else if (crownArt) {
+    crownArt.setAttribute('style', `--acc:${crown.hex}`);
+    crownArt.querySelector('polygon')?.setAttribute('stroke', crown.edge);
+    crownArt.querySelector('polygon')?.setAttribute('stroke-width', '.7');
   }
   svg.setAttribute('class', `avatar pat-${av.pattern}`);
   svg.setAttribute('aria-hidden', 'true');

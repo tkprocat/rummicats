@@ -15,7 +15,15 @@
         tortie: 'Tortoiseshell', spotted: 'Spotted', patch: 'Eye patch', split: 'Split face',
       },
     },
-    extra: { label: 'Extra', options: { none: 'None', bow: 'Bow', flower: 'Flower', glasses: 'Glasses', collar: 'Bell collar', crown: 'Crown' } },
+    extra: { label: 'Extra', options: { none: 'None', bow: 'Bow', flower: 'Flower', glasses: 'Glasses', collar: 'Bell collar' } },
+  };
+
+  // Crowns can't be picked: the leaderboard's leaders wear one, on top of their own extra (see crownFor in
+  // leaderboard/index.js). Drawn from the extra-crown group in public/art/avatar.svg, in metals nobody can choose.
+  const CROWNS = {
+    gold: { label: 'Gold crown', why: 'all-time #1 on the leaderboard', hex: '#e8b923', edge: '#a87a0a' },
+    silver: { label: 'Silver crown', why: '#1 on the leaderboard this month', hex: '#c3cad3', edge: '#7d8794' },
+    bronze: { label: 'Bronze crown', why: '#1 on the leaderboard this week', hex: '#c27a3e', edge: '#7f4a1f' },
   };
 
   // How many pattern colors each pattern uses (pat1, then pat2).
@@ -136,5 +144,5 @@
     };
   }
 
-  Object.assign(exports, { PARTS, COLORS, PATTERN_COLORS, PRESETS, usesColor, clean, applyPreset, random, cssVars });
+  Object.assign(exports, { PARTS, CROWNS, COLORS, PATTERN_COLORS, PRESETS, usesColor, clean, applyPreset, random, cssVars });
 })(typeof module !== 'undefined' ? module.exports : (window.Avatar = {}));

@@ -51,11 +51,14 @@ function standings(results, limit = 10) {
 
 const PERIODS = ['week', 'month', 'all'];
 
-// How far a time zone is ahead of UTC at a moment, in ms (negative when behind).
+// How far a time zone is ahead of UTC at a moment, in ms (negative when behind). Making a formatter is slow, and
+// every game update asks who wears a crown, so there's one per time zone.
+const formatters = new Map();
 function zoneOffset(at, timeZone) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+  if (!formatters.has(timeZone)) formatters.set(timeZone, new Intl.DateTimeFormat('en-US', {
     timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
-  }).formatToParts(at).map((p) => [p.type, Number(p.value)]));
+  }));
+  const parts = Object.fromEntries(formatters.get(timeZone).formatToParts(at).map((p) => [p.type, Number(p.value)]));
   return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(at / 1000) * 1000;
 }
 

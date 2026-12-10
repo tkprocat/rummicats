@@ -42,7 +42,9 @@ anything that should keep its behaviour. A part without a class just keeps the c
 - `tree.svg`: every circle in `lights` blinks.
 - `avatar.svg`: each option is a group named `<part>-<option>` (`ears-fold`, `pattern-tabby`, `extra-crown`…), and
   only the chosen one of each part is kept. To add an option, draw a new group and add its name to `PARTS` in
-  `public/avatar.js`. The head outline used to clip patterns is the `av-head` clip path.
+  `public/avatar.js`. The head outline used to clip patterns is the `av-head` clip path. `extra-crown` is the one
+  exception: it isn't an option anyone picks, but the crown worn by leaderboard leaders, drawn on top of their own
+  extra. The page keeps it only for them and sets its `acc` color to the metal (`CROWNS` in `public/avatar.js`).
 - `sky.svg`: `twinkle` stars twinkle, `cloud one` and `cloud two` drift at different speeds.
 
 ## Tips

@@ -27,6 +27,26 @@ test('random cats and presets are always valid', () => {
   for (const p of Avatar.PRESETS) assert.deepStrictEqual(Avatar.clean(p.set), { ...Avatar.clean({}), ...p.set }, p.name);
 });
 
+test('nobody can pick a crown: only leaders wear one, and the server adds it', () => {
+  assert.ok(!Object.hasOwn(Avatar.PARTS.extra.options, 'crown'), 'not an extra in the editor');
+  assert.strictEqual(Avatar.clean({ extra: 'crown' }).extra, 'none', 'a cat saved with one before loses it');
+  assert.ok(!('crown' in Avatar.clean({ crown: 'gold' })), 'and nobody can send one');
+  for (let i = 0; i < 200; i++) assert.notStrictEqual(Avatar.random().extra, 'crown');
+  const { code } = actions.create({ name: 'Faker', avatar: { extra: 'crown', crown: 'gold', fur: 'black' } });
+  const room = rooms.get(code);
+  const faker = room.players[0];
+  assert.deepStrictEqual([faker.avatar.extra, faker.avatar.crown, faker.avatar.fur], ['none', undefined, 'black']);
+  actions.avatar({ avatar: { extra: 'glasses', crown: 'silver' } }, room, faker);
+  assert.deepStrictEqual([faker.avatar.extra, faker.avatar.crown], ['glasses', undefined]);
+  assert.strictEqual(viewFor(room, faker).players[0].crown, undefined);
+  rooms.delete(code);
+  const svg = fs.readFileSync(path.join(__dirname, '../public/art/avatar.svg'), 'utf8');
+  assert.ok(svg.includes('class="extra-crown"'), 'the crown artwork is still there for leaders');
+  for (const metal of ['gold', 'silver', 'bronze']) assert.match(Avatar.CROWNS[metal].hex, /^#[0-9a-f]{6}$/);
+  const picked = new Set(Object.values(Avatar.COLORS.acc.palette).map((c) => c.hex));
+  assert.ok(Object.values(Avatar.CROWNS).every((c) => !picked.has(c.hex)), 'no metal is a color anyone can pick');
+});
+
 test('every shape option has a group in the artwork', () => {
   const svg = fs.readFileSync(path.join(__dirname, '../public/art/avatar.svg'), 'utf8');
   for (const [part, { options }] of Object.entries(Avatar.PARTS))
