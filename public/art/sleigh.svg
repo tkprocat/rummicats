@@ -1,94 +1,142 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90">
-  <!-- Christmas: Santa in his sleigh, pulled by three reindeer, flying to the right (the game mirrors it to fly
-       left). Classes: "leg" on each leg ("front" or "back" for which pair), which gallop; "nose-glow" around the
-       lead reindeer's red nose, which glows. The game flies it across the sky behind the page. -->
-  <!-- Reins, from Santa's mitten to each reindeer's collar -->
-  <path d="M68 45 Q88 56 108 50 Q130 46 154 48 Q176 46 200 46" fill="none" stroke="#6b3f22" stroke-width="1.2"/>
+  <title>Santa's sleigh and three reindeer</title>
+  <defs>
+    <linearGradient id="sleigh-codex-red" x2="0" y2="1">
+      <stop stop-color="#f36563"/>
+      <stop offset=".48" stop-color="#c8314e"/>
+      <stop offset="1" stop-color="#851b3d"/>
+    </linearGradient>
+  </defs>
 
-  <!-- Sack of presents behind Santa -->
-  <path d="M14 50 Q10 34 20 28 Q24 24 30 28 Q40 34 36 50 Z" fill="#9b6a3f"/>
-  <path d="M20 28 Q25 22 30 28" fill="none" stroke="#6b4426" stroke-width="1.4"/>
-  <rect x="22" y="20" width="9" height="8" rx="1" fill="#2f8a4f"/>
-  <rect x="25.6" y="20" width="1.8" height="8" fill="#ffd84a"/>
+  <!-- Harness lines sit behind Santa and the team. -->
+  <path d="M66 41 Q93 59 127 48 Q149 56 173 45 Q196 53 219 42"
+        fill="none" stroke="#57342e" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M66 41 Q93 59 127 48 Q149 56 173 45 Q196 53 219 42"
+        fill="none" stroke="#f1c789" stroke-width=".95" stroke-linecap="round"/>
 
-  <!-- Santa -->
+  <!-- Presents and Santa sit behind the curled side panel. -->
+  <path d="M12 56 C7 46 12 35 20 30 L16 24 Q23 26 29 23 L27 30 C40 38 41 50 35 57Z"
+        fill="#357963" stroke="#234b48" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M19 30 Q23 32 28 30" fill="none" stroke="#ffdc92" stroke-width="2" stroke-linecap="round"/>
+  <g transform="rotate(-12 14 46)">
+    <rect x="7" y="39" width="13" height="13" rx="2" fill="#ed9470"/>
+    <path d="M13.5 39V52 M7 44H20" stroke="#fff0b8" stroke-width="2"/>
+  </g>
   <g class="santa">
-    <ellipse cx="48" cy="44" rx="12" ry="10" fill="#d8322f"/>
-    <rect x="37" y="45" width="22" height="3.2" rx="1.2" fill="#2b2420"/>
-    <rect x="46" y="44.5" width="4" height="4.2" rx=".8" fill="#ffd84a"/>
-    <path d="M56 39 Q63 41 67 44" fill="none" stroke="#d8322f" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="68" cy="45" r="2.6" fill="#2f6b4f"/>
-    <circle cx="52" cy="28" r="7" fill="#f5c9a5"/>
-    <path d="M45 30 Q46 42 52 43 Q59 42 59 30 Q56 34 52 33.5 Q48 34 45 30 Z" fill="#fbf8f2"/>
-    <path d="M48.5 32.5 Q52 30.5 55.5 32.5" fill="none" stroke="#fbf8f2" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="55" cy="27" r=".9" fill="#2b2420"/>
-    <circle cx="57.6" cy="29.6" r="1.3" fill="#e9967a"/>
-    <path d="M45 25 Q47 16 54 17 Q50 14 42 16 Q36 18 34 24 Z" fill="#d8322f"/>
-    <circle cx="34" cy="24.5" r="2.6" fill="#fbf8f2"/>
-    <rect x="44" y="22.6" width="16" height="3.6" rx="1.8" fill="#fbf8f2"/>
+    <path d="M33 59 Q29 46 38 37 Q46 32 53 37 L65 40 L63 47 L54 45 Q59 52 55 58Z"
+          fill="#ce3651" stroke="#82213d" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M34 51 Q43 54 55 50" fill="none" stroke="#512d37" stroke-width="4"/>
+    <rect x="43" y="49" width="5" height="5" rx="1" fill="#ffdc92"/>
+    <path d="M62 39 Q67 36 70 40 Q71 44 66 46 L62 45Z" fill="#357963"/>
+    <path d="M60 39 L63 46" stroke="#fff3df" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="47" cy="27" r="9" fill="#ffc59e"/>
+    <circle cx="55" cy="29" r="2.5" fill="#ef9a81"/>
+    <circle cx="51" cy="25" r="1.15" fill="#492732"/>
+    <path d="M39 27 Q40 34 47 30 Q53 33 55 29 Q57 36 51 41 Q44 43 40 37 Q36 34 39 27Z"
+          fill="#fff3df"/>
+    <path d="M37 24 C38 12 47 8 53 16 L57 21 Q43 17 34 21Z" fill="#ce3651"/>
+    <circle cx="34" cy="21" r="3.3" fill="#fff3df"/>
+    <path d="M39 24 Q47 20 55 23" fill="none" stroke="#fff3df" stroke-width="4" stroke-linecap="round"/>
   </g>
 
-  <!-- Sleigh -->
-  <path d="M6 79 H74 Q84 79 84 71 Q84 66 79 66" fill="none" stroke="#e0b64a" stroke-width="3" stroke-linecap="round"/>
-  <path d="M22 70 V79 M62 70 V79" stroke="#e0b64a" stroke-width="2.4"/>
-  <path d="M8 34 Q4 70 26 71 H64 Q78 71 81 58 Q83 51 88 49 Q83 46 77 49 Q71 53 58 53 H30 Q22 52 21 42 Q20 31 12 31 Q8 31 8 34 Z" fill="#c9302c"/>
-  <path d="M24 64 H68" stroke="#e0b64a" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="14" cy="37" r="2.4" fill="#e0b64a"/>
+  <!-- Twin gold runners and a lacquered sleigh body. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 76 H69 Q82 76 85 67 Q86 63 82 62" stroke="#92573f" stroke-width="3"/>
+    <path d="M24 68 L22 80 M61 68 L65 80 M7 81 H68 Q83 81 88 71 Q91 64 85 63"
+          stroke="#9e6344" stroke-width="5"/>
+    <path d="M24 68 L22 80 M61 68 L65 80 M7 80 H68 Q83 80 88 70 Q90 65 85 63"
+          stroke="#ffd387" stroke-width="2.5"/>
+  </g>
+  <path d="M9 49 Q6 45 4 48 Q2 52 6 55 C12 66 21 72 35 72 H60
+           Q76 72 80 57 Q82 49 90 47 Q94 46 91 43 Q86 37 78 44
+           Q69 55 54 56 H30 Q17 56 9 49Z"
+        fill="url(#sleigh-codex-red)" stroke="#78213b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M7 50 Q17 57 30 58 H54 Q71 57 79 46 Q85 40 90 44
+           M20 63 Q34 69 57 66 Q69 65 74 59"
+        fill="none" stroke="#ffdc92" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48 59 Q49 62 52 63 Q49 64 48 67 Q47 64 44 63 Q47 62 48 59Z" fill="#ffdc92"/>
+  <!-- Reindeer keep separate legs for the game’s gallop animation. -->
 
-  <!-- Three reindeer, each drawn around its own origin and moved into place -->
   <g transform="translate(112 54)">
-    <path class="leg back" d="M-10 4 L-14 13 L-11 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M8 4 L12 13 L10 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="0" rx="15" ry="7" fill="#9a6237"/>
-    <ellipse cx="0" cy="3" rx="10" ry="3.2" fill="#c58a5a"/>
-    <path d="M-15 -3 Q-19 -6 -18 -1 Z" fill="#fbf8f2"/>
-    <path class="leg back" d="M-6 5 L-8 15 L-5 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M5 5 L5 15 L8 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M9 -5 Q15 -12 17 -17 L23 -14 Q19 -6 14 1 Z" fill="#9a6237"/>
-    <path d="M12 -2 Q15 0 17 -4" fill="none" stroke="#d8322f" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="15.5" cy="-1.5" r="1.5" fill="#ffd84a"/>
-    <path d="M18 -20 l-3 -7 l-4 -2 M15.6 -25.6 l1 -4 M20 -20 l1 -7 l3 -3 M21 -25 l-2 -3" fill="none" stroke="#6b4a2b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="22" cy="-16" rx="6.5" ry="4.2" transform="rotate(18 22 -16)" fill="#9a6237"/>
-    <ellipse cx="16.5" cy="-20" rx="1.4" ry="2.6" transform="rotate(-40 16.5 -20)" fill="#7a4a2a"/>
-    <ellipse cx="26.5" cy="-13.4" rx="3.2" ry="2.4" fill="#c58a5a"/>
-    <circle cx="21.5" cy="-18" r=".9" fill="#2b2420"/>
-    <circle cx="29" cy="-13.6" r="1.6" fill="#2b2420"/>
+    <g fill="none" stroke="#70413a" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-10 4 L-15 12 L-12 17 L-10 17"/>
+      <path class="leg front" d="M8 3 L13 10 L11 16 L13 16"/>
+    </g>
+    <path d="M-14 -2 Q-19 -3 -20 -8 Q-15 -8 -12 -5Z" fill="#fff0db" stroke="#8e5446" stroke-width="1.3"/>
+    <path d="M-15 -3 C-10 -10 3 -8 10 -6 Q13 -8 15 -14 Q18 -20 23 -18
+             L23 -11 Q20 -7 18 0 Q16 6 10 7 H-5 Q-16 7 -15 -3Z"
+          fill="#b57755" stroke="#70413a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M-10 2 Q1 5 11 1 Q8 6 -4 5 Q-8 5 -10 2Z" fill="#e0a978"/>
+    <g fill="none" stroke="#b57755" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-6 4 L-8 13 L-5 19 L-3 19"/>
+      <path class="leg front" d="M10 4 L7 13 L10 18 L12 18"/>
+    </g>
+    <path d="M18 -19 Q13 -22 12 -30 M14 -25 L9 -27 M20 -19 Q24 -25 22 -32 M23 -26 L27 -30"
+          fill="none" stroke="#70413a" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M18 -16 Q11 -16 11 -22 Q17 -23 20 -19" fill="#c68b64" stroke="#70413a" stroke-width="1.2"/>
+    <path d="M17 -16 Q19 -22 24 -19 Q26 -17 30 -16 Q33 -14 30 -11 Q27 -8 22 -11 L19 -10Z"
+          fill="#c68b64" stroke="#70413a" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M25 -15 Q28 -16 30 -14 Q31 -11 27 -11Z" fill="#edbd8e"/>
+    <circle cx="23" cy="-16.5" r="1.1" fill="#482b30"/>
+    <path d="M13 -9 L19 -6" stroke="#8b2943" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M13 -9 L19 -6" stroke="#e95962" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="15" cy="-6" r="1.8" fill="#ffdc92"/>
+    <circle cx="30" cy="-13" r="1.8" fill="#482b30"/>
   </g>
-  <g transform="translate(158 52)">
-    <path class="leg back" d="M-10 4 L-14 13 L-11 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M8 4 L12 13 L10 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="0" rx="15" ry="7" fill="#9a6237"/>
-    <ellipse cx="0" cy="3" rx="10" ry="3.2" fill="#c58a5a"/>
-    <path d="M-15 -3 Q-19 -6 -18 -1 Z" fill="#fbf8f2"/>
-    <path class="leg back" d="M-6 5 L-8 15 L-5 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M5 5 L5 15 L8 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M9 -5 Q15 -12 17 -17 L23 -14 Q19 -6 14 1 Z" fill="#9a6237"/>
-    <path d="M12 -2 Q15 0 17 -4" fill="none" stroke="#d8322f" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="15.5" cy="-1.5" r="1.5" fill="#ffd84a"/>
-    <path d="M18 -20 l-3 -7 l-4 -2 M15.6 -25.6 l1 -4 M20 -20 l1 -7 l3 -3 M21 -25 l-2 -3" fill="none" stroke="#6b4a2b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="22" cy="-16" rx="6.5" ry="4.2" transform="rotate(18 22 -16)" fill="#9a6237"/>
-    <ellipse cx="16.5" cy="-20" rx="1.4" ry="2.6" transform="rotate(-40 16.5 -20)" fill="#7a4a2a"/>
-    <ellipse cx="26.5" cy="-13.4" rx="3.2" ry="2.4" fill="#c58a5a"/>
-    <circle cx="21.5" cy="-18" r=".9" fill="#2b2420"/>
-    <circle cx="29" cy="-13.6" r="1.6" fill="#2b2420"/>
+
+  <g transform="translate(158 51)">
+    <g fill="none" stroke="#70413a" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-10 4 L-15 12 L-12 17 L-10 17"/>
+      <path class="leg front" d="M8 3 L13 10 L11 16 L13 16"/>
+    </g>
+    <path d="M-14 -2 Q-19 -3 -20 -8 Q-15 -8 -12 -5Z" fill="#fff0db" stroke="#8e5446" stroke-width="1.3"/>
+    <path d="M-15 -3 C-10 -10 3 -8 10 -6 Q13 -8 15 -14 Q18 -20 23 -18
+             L23 -11 Q20 -7 18 0 Q16 6 10 7 H-5 Q-16 7 -15 -3Z"
+          fill="#b57755" stroke="#70413a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M-10 2 Q1 5 11 1 Q8 6 -4 5 Q-8 5 -10 2Z" fill="#e0a978"/>
+    <g fill="none" stroke="#b57755" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-6 4 L-8 13 L-5 19 L-3 19"/>
+      <path class="leg front" d="M10 4 L7 13 L10 18 L12 18"/>
+    </g>
+    <path d="M18 -19 Q13 -22 12 -30 M14 -25 L9 -27 M20 -19 Q24 -25 22 -32 M23 -26 L27 -30"
+          fill="none" stroke="#70413a" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M18 -16 Q11 -16 11 -22 Q17 -23 20 -19" fill="#c68b64" stroke="#70413a" stroke-width="1.2"/>
+    <path d="M17 -16 Q19 -22 24 -19 Q26 -17 30 -16 Q33 -14 30 -11 Q27 -8 22 -11 L19 -10Z"
+          fill="#c68b64" stroke="#70413a" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M25 -15 Q28 -16 30 -14 Q31 -11 27 -11Z" fill="#edbd8e"/>
+    <circle cx="23" cy="-16.5" r="1.1" fill="#482b30"/>
+    <path d="M13 -9 L19 -6" stroke="#8b2943" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M13 -9 L19 -6" stroke="#e95962" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="15" cy="-6" r="1.8" fill="#ffdc92"/>
+    <circle cx="30" cy="-13" r="1.8" fill="#482b30"/>
   </g>
-  <g transform="translate(204 50)">
-    <path class="leg back" d="M-10 4 L-14 13 L-11 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M8 4 L12 13 L10 17" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="0" rx="15" ry="7" fill="#9a6237"/>
-    <ellipse cx="0" cy="3" rx="10" ry="3.2" fill="#c58a5a"/>
-    <path d="M-15 -3 Q-19 -6 -18 -1 Z" fill="#fbf8f2"/>
-    <path class="leg back" d="M-6 5 L-8 15 L-5 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="leg front" d="M5 5 L5 15 L8 17.5" fill="none" stroke="#9a6237" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M9 -5 Q15 -12 17 -17 L23 -14 Q19 -6 14 1 Z" fill="#9a6237"/>
-    <path d="M12 -2 Q15 0 17 -4" fill="none" stroke="#d8322f" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="15.5" cy="-1.5" r="1.5" fill="#ffd84a"/>
-    <path d="M18 -20 l-3 -7 l-4 -2 M15.6 -25.6 l1 -4 M20 -20 l1 -7 l3 -3 M21 -25 l-2 -3" fill="none" stroke="#6b4a2b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <ellipse cx="22" cy="-16" rx="6.5" ry="4.2" transform="rotate(18 22 -16)" fill="#9a6237"/>
-    <ellipse cx="16.5" cy="-20" rx="1.4" ry="2.6" transform="rotate(-40 16.5 -20)" fill="#7a4a2a"/>
-    <ellipse cx="26.5" cy="-13.4" rx="3.2" ry="2.4" fill="#c58a5a"/>
-    <circle cx="21.5" cy="-18" r=".9" fill="#2b2420"/>
-    <circle class="nose-glow" cx="29" cy="-13.6" r="4" fill="#ff5a4a66"/>
-    <circle cx="29" cy="-13.6" r="1.9" fill="#e0322f"/>
+
+  <g transform="translate(204 48)">
+    <g fill="none" stroke="#70413a" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-10 4 L-15 12 L-12 17 L-10 17"/>
+      <path class="leg front" d="M8 3 L13 10 L11 16 L13 16"/>
+    </g>
+    <path d="M-14 -2 Q-19 -3 -20 -8 Q-15 -8 -12 -5Z" fill="#fff0db" stroke="#8e5446" stroke-width="1.3"/>
+    <path d="M-15 -3 C-10 -10 3 -8 10 -6 Q13 -8 15 -14 Q18 -20 23 -18
+             L23 -11 Q20 -7 18 0 Q16 6 10 7 H-5 Q-16 7 -15 -3Z"
+          fill="#b57755" stroke="#70413a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M-10 2 Q1 5 11 1 Q8 6 -4 5 Q-8 5 -10 2Z" fill="#e0a978"/>
+    <g fill="none" stroke="#b57755" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path class="leg back" d="M-6 4 L-8 13 L-5 19 L-3 19"/>
+      <path class="leg front" d="M10 4 L7 13 L10 18 L12 18"/>
+    </g>
+    <path d="M18 -19 Q13 -22 12 -30 M14 -25 L9 -27 M20 -19 Q24 -25 22 -32 M23 -26 L27 -30"
+          fill="none" stroke="#70413a" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M18 -16 Q11 -16 11 -22 Q17 -23 20 -19" fill="#c68b64" stroke="#70413a" stroke-width="1.2"/>
+    <path d="M17 -16 Q19 -22 24 -19 Q26 -17 30 -16 Q33 -14 30 -11 Q27 -8 22 -11 L19 -10Z"
+          fill="#c68b64" stroke="#70413a" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M25 -15 Q28 -16 30 -14 Q31 -11 27 -11Z" fill="#edbd8e"/>
+    <circle cx="23" cy="-16.5" r="1.1" fill="#482b30"/>
+    <path d="M13 -9 L19 -6" stroke="#8b2943" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M13 -9 L19 -6" stroke="#e95962" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="15" cy="-6" r="1.8" fill="#ffdc92"/>
+    <circle class="nose-glow" cx="30" cy="-13" r="4.6" fill="#ff7774" fill-opacity=".52"/>
+    <circle cx="30" cy="-13" r="2.45" fill="#f94151"/>
+    <circle cx="30.6" cy="-13.7" r=".7" fill="#ffe0ba"/>
   </g>
 </svg>
