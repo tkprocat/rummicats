@@ -11,6 +11,7 @@ or a text editor) and reload the game to see the change. No build step.
 | `sky.svg` | Halloween moon, stars and clouds |
 | `present.svg` | Christmas presents |
 | `tree.svg` | Christmas tree |
+| `sleigh.svg` | Christmas: Santa's sleigh and three reindeer, flying across the sky behind the page |
 | `avatar.svg` | Player avatars: every ear, eye, mouth, pattern and extra option (see below) |
 | `favicon.svg` | The browser tab icon. Shown as a plain image, so it has no class names and isn't recolored: edit its colors directly |
 
@@ -45,6 +46,8 @@ anything that should keep its behaviour. A part without a class just keeps the c
   `public/avatar.js`. The head outline used to clip patterns is the `av-head` clip path. `extra-crown` is the one
   exception: it isn't an option anyone picks, but the crown worn by leaderboard leaders, drawn on top of their own
   extra. The page keeps it only for them and sets its `acc` color to the metal (`CROWNS` in `public/avatar.js`).
+- `sleigh.svg`: drawn flying right (the game mirrors it to fly left). Each `leg` gallops, `front` and `back` pairs
+  out of step; `nose-glow` around the lead reindeer's nose glows.
 - `sky.svg`: `twinkle` stars twinkle, `cloud one` and `cloud two` drift at different speeds.
 
 ## Tips

@@ -2,6 +2,7 @@
 import { $, store, reducedMotion } from './dom.js';
 import { artReady, kittenSvg, pumpkinSvg, presentSvg, treeSvg, skySvg } from './art.js';
 import { startSnow, stopSnow } from './snow.js';
+import { startSleigh, stopSleigh, turnSleigh } from './sleigh.js';
 
 const THEME_LOGOS = { normal: '🐾', dark: '🌙', halloween: '🎃', christmas: '🎄' };
 
@@ -20,9 +21,11 @@ function decorate(theme) {
     fill('.deco-side.right', `${presentSvg(44, '#6c87ad', '#fff')}${presentSvg(56)}${kittenSvg(110, 'pinky', 'santa')}`);
     fill('.deco-sky', '');
     startSnow();
+    startSleigh();
     return;
   }
   stopSnow();
+  stopSleigh();
   fill('.deco-table', `<div class="left">${pumpkinSvg(46)}${pumpkinSvg(28, false)}</div><div class="right">${pumpkinSvg(30, false)}${pumpkinSvg(40)}</div>`);
   fill('.deco-rack', `${pumpkinSvg(30)}${kittenSvg(74, 'midnight', '#4b2a7a')}`);
   fill('.deco-card', `<div class="patch">${pumpkinSvg(34)}${pumpkinSvg(24, false)}</div>`);
@@ -59,6 +62,15 @@ function pop(cls, x, y, text) {
 }
 
 function poke(e) {
+  // Santa's sleigh: it turns around, with a ho ho ho and a few snowflakes.
+  const sleigh = e.target.closest('.deco-sleigh svg');
+  if (sleigh) {
+    turnSleigh();
+    const r = sleigh.getBoundingClientRect();
+    pop('bubble', r.left + r.width / 2, r.top + 4, 'ho ho ho!');
+    for (let k = 0; k < (reducedMotion() ? 0 : 6); k++) pop('sparkle flake', r.left + r.width / 2, r.top + r.height * 0.4, '❄');
+    return;
+  }
   const deco = e.target.closest('.deco .kitten, .deco .pumpkin, .deco .present, .deco .tree, .lobby-cats .kitten');
   if (!deco) return;
   const theme = document.documentElement.dataset.theme; // undefined in normal mode, where hats are hidden
