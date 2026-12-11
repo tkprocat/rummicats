@@ -4,7 +4,7 @@
 
 const ART = {};
 
-export const artReady = Promise.all(['cat', 'kitten', 'pumpkin', 'present', 'tree', 'sky', 'avatar'].map(async (name) => {
+export const artReady = Promise.all(['cat', 'kitten', 'pumpkin', 'present', 'tree', 'sky', 'sleigh', 'avatar'].map(async (name) => {
   const res = await fetch(new URL(`../art/${name}.svg`, import.meta.url));
   if (!res.ok) throw new Error(`Couldn't load the ${name} artwork`);
   let svg = await res.text();
@@ -43,6 +43,7 @@ export const kittenSvg = (height, fur, hat) => art('kitten', {
 export const presentSvg = (size, box = '#d8322f', ribbon = '#ffd84a') => art('present', { width: size, height: size, vars: { box, ribbon } });
 export const treeSvg = (height) => art('tree', { width: height * 0.8, height });
 export const skySvg = () => art('sky', { width: 180, height: 140 });
+export const sleighSvg = (width, height) => art('sleigh', { width, height });
 
 // A player's avatar (see public/avatar.js) at a size in pixels. The artwork has every option of every part;
 // only the chosen group of each part (named <part>-<option>) is kept. Its colors come from CSS variables.

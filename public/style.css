@@ -481,6 +481,18 @@ header, .screen { position: relative; z-index: 0; background: var(--bg); }
 .deco-snow, [data-theme] .deco-snow { display: none; }
 [data-theme="christmas"] .deco-snow { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; }
 
+/* Santa's sleigh (sleigh.js): flies across the sky behind everything, even the snow, which comes later in the page
+   at the same level. Clickable where the page background shows, to turn it around. */
+.deco-sleigh, [data-theme] .deco-sleigh { display: none; }
+[data-theme="christmas"] .deco-sleigh:not([hidden]) { display: block; position: fixed; top: 0; left: 0; z-index: -2; will-change: transform; }
+.deco-sleigh svg { pointer-events: auto; cursor: pointer; filter: drop-shadow(0 3px 3px var(--shadow-heavy)); }
+.deco-sleigh .leg { transform-box: fill-box; transform-origin: 50% 0; animation: gallop .45s ease-in-out infinite alternate; }
+.deco-sleigh .leg.back { animation-delay: -.225s; }
+.deco-sleigh .nose-glow { animation: noseGlow 1.8s ease-in-out infinite alternate; }
+@keyframes gallop { from { transform: rotate(24deg); } to { transform: rotate(-20deg); } }
+@keyframes noseGlow { from { opacity: .4; } to { opacity: 1; } }
+@media (max-width: 600px), (prefers-reduced-motion: reduce) { [data-theme] .deco-sleigh { display: none; } }
+
 /* A wild cat swapped off the table: it has to go back out this turn */
 .tile.borrowed { box-shadow: 0 0 0 3px var(--borrowed), 0 0 14px var(--borrowed-glow); }
 .tile.borrowed.selected { box-shadow: 0 0 0 3px var(--ginger), 0 0 0 6px var(--borrowed), 0 6px 14px var(--shadow-heavy); }

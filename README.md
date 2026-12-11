@@ -167,7 +167,7 @@ With a mouse, hold the left button and sweep across table cats to select or dese
 Then tap a gap in a set, the empty spot (new set), an empty slot on your rack, or the rack itself (only for cats you put down this turn).
 To swap a wild cat on the table (after your first meld), pick up the cat it stands for and tap the wild cat: they trade places and the wild cat comes to your paws, picked up and ready to play in another set (you must play it that turn before Done).
 Tap the draw pile to draw. Each player's chip shows their rack as face-down cats.
-The theme menu at the top right picks normal, 🎃 Halloween (pumpkins and wizard-hat kittens you can poke) or 🎄 Christmas (presents, a lit tree, Santa-hat kittens and falling snow that slowly piles up along the bottom of the screen); remembered per browser.
+The theme menu at the top right picks normal, 🎃 Halloween (pumpkins and wizard-hat kittens you can poke) or 🎄 Christmas (presents, a lit tree, Santa-hat kittens, falling snow that slowly piles up along the bottom of the screen, and now and then Santa's sleigh flying across the sky behind the game; click Santa to turn him around); remembered per browser.
 Red sets are not valid yet. Undo move (or Ctrl+Z) steps back one move; Undo turn puts everything back. Other players watch your moves live.
 
 ## Tests
@@ -195,7 +195,7 @@ node --test
   - `rack.js`: rack slots and tiers, sliding cats into gaps, sort by color/number
   - `drag.js`: dragging cats around the rack
   - `art.js`: loads the SVG artwork and builds tiles and decorations from it
-  - `theme.js`: normal/Halloween/Christmas themes and the pokeable decorations; `snow.js`: the Christmas snow
+  - `theme.js`: normal/Halloween/Christmas themes and the pokeable decorations; `snow.js`: the Christmas snow; `sleigh.js`: Santa's sleigh
   - `win.js`: the winner popup and confetti
   - `notify.js`: your-turn browser notifications
   - `leaderboard.js`: the lobby's leaderboard table
@@ -206,6 +206,7 @@ node --test
 - `public/art/*.svg`: the cats, kittens and holiday decorations, editable in any design tool (see `public/art/README.md`)
 - `test/replay.test.js`: rule tests (Node's built-in test runner, no dependencies)
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
+- `test/art.test.js`: artwork the page animates keeps its class names (Santa's sleigh)
 - `test/turn-timers.test.js`: what a player draws when the turn or idle timer ends their turn, with either or both set
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
