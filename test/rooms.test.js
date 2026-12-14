@@ -15,6 +15,35 @@ const waitFor = async (cond, ms = 10000) => {
   }
 };
 
+test('names are unique within a room across seats and spectators, including after start', (t) => {
+  const { code, token } = actions.create({ name: 'ABCDEFGHIJKLMNOP' });
+  const room = rooms.get(code);
+  t.after(() => rooms.delete(code));
+  const host = room.host;
+  assert.throws(() => actions.join({ code, name: '  abcdefghijklmnopq ' }), /name is taken/);
+  actions.spectate({}, room, host);
+  assert.throws(() => actions.join({ code, name: host.name }), /name is taken/);
+  assert.strictEqual(findMember(code, token).member, host);
+  actions.join({ code, name: 'Sam' });
+  actions.addBot({}, room, host);
+  actions.start({}, room, host);
+  for (const name of [' sam ', 'WHISKERS', host.name]) {
+    assert.throws(() => actions.join({ code, name }), /name is taken/);
+  }
+  assert.equal(room.spectators.length, 1);
+});
+
+test('generated cat and bot names skip names already used by spectators or players', (t) => {
+  const { code } = actions.create({ name: 'whiskers' });
+  const room = rooms.get(code);
+  t.after(() => rooms.delete(code));
+  actions.spectate({}, room, room.host);
+  actions.join({ code, name: 'cat 3' });
+  actions.join({ code });
+  actions.addBot({}, room, room.host);
+  assert.deepStrictEqual(room.players.map((p) => p.name), ['cat 3', 'Cat 4', 'Mittens']);
+});
+
 test('the host can watch while 4 bots play a whole game', async () => {
   const { code } = actions.create({ name: 'Host' });
   const room = rooms.get(code);

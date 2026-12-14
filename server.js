@@ -8,6 +8,7 @@ const Bot = require('./bot.js');
 const Avatar = require('./public/avatar.js');
 const Persist = require('./persist.js');
 const Leaderboard = require('./leaderboard');
+const { nameKey } = require('./leaderboard/score');
 const OpenRooms = require('./openRooms');
 const ChatImages = require('./chatImages');
 
@@ -87,6 +88,12 @@ function log(room, text) {
 // Everyone in a room: players have a seat (room.players, bots included), spectators only watch.
 // The host is whoever created the room, seated or watching; they add bots and start the game.
 const members = (room) => [...room.players, ...room.spectators];
+const takenNames = (room) => new Set(members(room).map((m) => nameKey(m.name)));
+
+function numberedName(taken, prefix, number) {
+  while (taken.has(nameKey(`${prefix} ${number}`))) number++;
+  return `${prefix} ${number}`;
+}
 
 // A member's cat as everyone sees it: a leaderboard leader wears a crown (gold, silver or bronze, see crownFor in
 // leaderboard/index.js) on top of their own extra, for as long as they lead. Nobody can pick a crown themselves:
@@ -381,10 +388,12 @@ const actions = {
     const room = rooms.get(String(code || '').toUpperCase());
     if (!room) throw new Error('No room with that code');
     if (room.over) throw new Error('That game has finished');
-    name = String(name || '').trim().slice(0, 16);
+    name = String(name || '').trim().slice(0, 16).trimEnd();
+    const taken = takenNames(room);
+    if (taken.has(nameKey(name))) throw new Error('That name is taken in this room. Choose another name.');
     // No name typed: a placeholder like "Cat 2", left off the leaderboard since every room has one.
     const anonymous = !name;
-    if (anonymous) name = `Cat ${members(room).length + 1}`;
+    if (anonymous) name = numberedName(taken, 'Cat', members(room).length + 1);
     // No avatar sent (e.g. an older page): a random cat, so nobody looks the same by default.
     const member = { name, token: crypto.randomUUID(), hand: [], melded: false, clients: new Set() };
     if (anonymous) member.anonymous = true;
@@ -435,8 +444,9 @@ const actions = {
   addBot(_, room, member) {
     mustBeHostInLobby(room, member);
     if (room.players.length >= 4) throw new Error('All 4 seats are taken');
-    const taken = new Set(room.players.map((p) => p.name));
-    const name = Bot.BOT_NAMES.find((n) => !taken.has(n)) || `Bot ${room.players.length + 1}`;
+    const taken = takenNames(room);
+    const name = Bot.BOT_NAMES.find((n) => !taken.has(nameKey(n))) ||
+      numberedName(taken, 'Bot', room.players.length + 1);
     // A bot has a token like everyone else, but it's never sent anywhere, so nobody can act as a bot.
     room.players.push({ name, avatar: Avatar.random(), token: crypto.randomUUID(), hand: [], melded: false, clients: new Set(), bot: true });
     log(room, `🤖 ${name} joined`);
