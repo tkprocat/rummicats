@@ -12,6 +12,10 @@ or a text editor) and reload the game to see the change. No build step.
 | `present.svg` | Christmas presents |
 | `tree.svg` | Christmas tree |
 | `sleigh.svg` | Christmas: Santa's sleigh and three reindeer, flying across the sky behind the page |
+| `christmas-village.svg`, `christmas-lights.svg` | Christmas village and snowy ledge with lights |
+| `newyear-cascade.svg` | Golden willow above the steeples in the New Year lobby |
+| `newyear-town.svg`, `newyear-fireworks.svg`, `newyear-stars.svg` | Seasonal backgrounds loaded by the theme stylesheets |
+| `newyear-spiral.svg`, `newyear-willow.svg` | New Year firework buttons beside the game log |
 | `avatar.svg` | Player avatars: every ear, eye, mouth, pattern and extra option (see below) |
 | `favicon.svg` | The browser tab icon. Shown as a plain image, so it has no class names and isn't recolored: edit its colors directly |
 
@@ -38,7 +42,7 @@ anything that should keep its behaviour. A part without a class just keeps the c
 **Shown, hidden or animated.**
 
 - `cat.svg`: `hat` (Halloween wizard hat) and `santa` (Christmas hat) are hidden outside their theme.
-- `kitten.svg`: `kithat` bounces when a kitten is poked; inside it, `wizard` or `santa` is shown.
+- `kitten.svg`: `kithat` bounces when a kitten is poked; it contains `wizard`, `santa`, `top-hat` and `party-hat`. The New Year theme pairs a `bow-tie` with the top hat.
 - `pumpkin.svg`: `glow` is the flickering face (hidden on some pumpkins).
 - `tree.svg`: every circle in `lights` blinks.
 - `avatar.svg`: each option is a group named `<part>-<option>` (`ears-fold`, `pattern-tabby`, `extra-crown`…), and

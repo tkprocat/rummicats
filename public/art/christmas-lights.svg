@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 34" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="warm">
+      <stop stop-color="#fff5bf"/><stop offset="1" stop-color="#ffac46" stop-opacity="0"/>
+    </radialGradient>
+    <g id="lamp">
+      <circle r="10" fill="url(#warm)"/><ellipse rx="2.4" ry="3.3" fill="#ffefae"/>
+    </g>
+    <g id="strand">
+      <path d="M0 5Q52 27 105 5" stroke="#75543c" stroke-width="1.5" fill="none"/>
+      <use href="#lamp" x="12" y="12"/><use href="#lamp" x="32" y="17"/>
+      <use href="#lamp" x="53" y="19"/><use href="#lamp" x="74" y="17"/><use href="#lamp" x="94" y="12"/>
+    </g>
+  </defs>
+  <path d="M0 8Q16-2 42 3T96 3T154 5T224 4T289 3T359 4T420 8Q386 13 361 10T320 12T255 10T200 11T138 11T76 10T0 8" fill="#ecf7ff"/>
+  <use href="#strand"/><use href="#strand" x="105"/><use href="#strand" x="210"/><use href="#strand" x="315"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-150 -150 300 300">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#fff5c3"/>
+      <stop offset=".14" stop-color="#ffbb74" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#ff998c" stop-opacity="0"/>
+    </radialGradient>
+    <path id="glint" d="M0-6Q.5-.5 4 0Q.5.5 0 6Q-.5.5-4 0Q-.5-.5 0-6" fill="#ffffdd"/>
+    <g id="spray" stroke-linecap="round">
+      <path d="M1-12Q4-62 0-102M10-32Q24-74 29-112M8-10Q38-61 60-84" fill="none" stroke="#ffba74" stroke-width="1.5" stroke-dasharray="1 4 2 3 6 3 22 4 9 6 4 5 2 6"/>
+      <path d="M6-18L13-58M12-28L34-75M17-19L47-57" stroke="#ffebba" stroke-width="2" stroke-dasharray="1 4 12 4 3 5 1 5"/>
+      <use xlink:href="#glint" x="30" y="-115"/>
+      <use xlink:href="#glint" x="16" y="-73"/>
+      <circle cx="7" cy="-123" r="1.6" fill="#ffce91"/>
+      <circle cx="58" cy="-94" r="2" fill="#fff5d5"/>
+    </g>
+    <g id="quarter">
+      <use xlink:href="#spray"/>
+      <use xlink:href="#spray" transform="rotate(45) scale(.84)"/>
+    </g>
+  </defs>
+  <circle r="145" fill="url(#halo)"/>
+  <use xlink:href="#quarter"/>
+  <use xlink:href="#quarter" transform="rotate(90) scale(.94)"/>
+  <use xlink:href="#quarter" transform="rotate(180) scale(1.05)"/>
+  <use xlink:href="#quarter" transform="rotate(270)"/>
+  <use xlink:href="#glint" transform="scale(2.5)"/>
+</svg>
