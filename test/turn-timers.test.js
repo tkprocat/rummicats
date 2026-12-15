@@ -8,7 +8,7 @@ const assert = require('node:assert');
 // which reads setTimeout then.
 const realSetTimeout = setTimeout;
 global.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms / 1000, ...args);
-const { actions, rooms } = require('../server.js');
+const { actions, rooms } = require('../src/server.js');
 
 const wait = (ms) => new Promise((resolve) => realSetTimeout(resolve, ms));
 const current = (room) => room.players[room.turn];

@@ -2,7 +2,7 @@
 // Over real HTTP, reading the event stream the way a browser does. Run with: node --test
 const test = require('node:test');
 const assert = require('node:assert');
-const { actions, rooms, server } = require('../server.js');
+const { actions, rooms, server } = require('../src/server.js');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const waitFor = async (cond, ms = 5000) => {

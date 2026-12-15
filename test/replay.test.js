@@ -3,7 +3,7 @@
 // Every turn there was legal, so every turn here must be accepted. Run with: node --test
 const test = require('node:test');
 const assert = require('node:assert');
-const { actions, rooms } = require('../server.js');
+const { actions, rooms } = require('../src/server.js');
 const Rules = require('../public/rules.js');
 
 // Notation from the video: K=black, R=red, B=blue, O=orange, J=joker; a trailing ' is the second copy.

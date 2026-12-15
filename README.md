@@ -7,14 +7,14 @@ Rummikub, but every tile is a cat. 2 to 4 players in the browser, rooms joined b
 Needs Node 18 or newer. No `npm install` needed, there are no dependencies.
 
 ```
-node server.js
+node src/server.js
 ```
 
 Open http://localhost:3000, create a room, and send the invite link to friends.
 Friends on the same Wi-Fi can use `http://<your-computer's-IP>:3000`. To play over the
 internet, deploy the folder to any Node host (Render, Railway, Fly.io…) or use a tunnel
 like `npx localtunnel --port 3000`. Set `PORT` to change the port.
-Start with `KAT_JOKE=1` (PowerShell: `$env:KAT_JOKE=1; node server.js`) and anyone who joins as "Kat" gets a
+Start with `KAT_JOKE=1` (PowerShell: `$env:KAT_JOKE=1; node src/server.js`) and anyone who joins as "Kat" gets a
 very special avatar.
 
 ## Docker
@@ -102,9 +102,9 @@ an abandoned game just waits. `AWAY_DELAY_MS` changes the grace period.
 An away player can come back any time while the game runs, from the same browser: reopening the tab or invite link,
 or typing the code into **Join**, puts them back in their own seat with their paws (including any cats drawn while away).
 
-Bots play on the server after a short pause (set `BOT_DELAY_MS`, default 1500, e.g. `BOT_DELAY_MS=200 node server.js`
+Bots play on the server after a short pause (set `BOT_DELAY_MS`, default 1500, e.g. `BOT_DELAY_MS=200 node src/server.js`
 to watch a fast game). They only see their own hand and the table, and their moves go through the same rule check as
-everyone else's. They pause while nobody has the room open. The strategy is in `bot.js`: best combination of new sets
+everyone else's. They pause while nobody has the room open. The strategy is in `src/bot.js`: best combination of new sets
 from its hand, adding cats to table sets, splitting long runs, and freeing wild cats. It doesn't do big table
 rearrangements yet.
 
@@ -180,12 +180,14 @@ node --test
 
 ## Files
 
-- `server.js`: HTTP server, rooms, turn handling (Server-Sent Events push state to players and spectators; chat goes
-  on the same stream as separate `chat` events, sent only when it changes)
-- `bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
-- `leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
-- `openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
-- `chatImages/`: checking chat images and keeping them with their room (`POST /api/image`, `GET /chat-image`)
+- `src/server.js` handles startup, HTTP requests and Server-Sent Events.
+- `src/rooms/` manages rooms, player views, turns and timers.
+- `src/chat/` handles messages and sends chat events on the game stream.
+- `src/storage.js` connects the game store in `src/persist.js` and the leaderboard.
+- `src/bot.js`: the bots' strategy, `chooseMove(table, hand, hasMelded)`
+- `src/leaderboard/`: scoring finished games and the standings (`score.js`), kept in `results.jsonl` (`index.js`)
+- `src/openRooms/`: the public rooms listed in the lobby (`GET /api/rooms`)
+- `src/chat/images/`: checking chat images and keeping them with their room (`POST /api/image`, `GET /chat-image`)
 - `public/rules.js`: tile set and rule checks, shared by server and browser
 - `public/chatLinks.js`: finds YouTube links in chat messages and builds the player address, shared by tests and browser
 - `public/index.html`, `style.css`: the page and its look

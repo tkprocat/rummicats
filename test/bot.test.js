@@ -1,8 +1,8 @@
 // The bot's strategy (bot.js). Run with: node --test
 const test = require('node:test');
 const assert = require('node:assert');
-const { chooseMove, bestSets } = require('../bot.js');
-const { actions, rooms } = require('../server.js');
+const { chooseMove, bestSets } = require('../src/bot.js');
+const { actions, rooms } = require('../src/server.js');
 const Rules = require('../public/rules.js');
 
 // Tile ids by name: 'pinky5', 'pinky5b' (the second copy), 'wild', 'wildb'.

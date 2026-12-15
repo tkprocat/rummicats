@@ -1,0 +1,157 @@
+// Rummicats: a tiny multiplayer Rummikub with cats. No dependencies, just `node src/server.js`.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const OpenRooms = require('./openRooms');
+const ChatImages = require('./chat/images');
+const storage = require('./storage');
+const { useStore, useLeaderboard } = storage;
+const { actions, rooms, config, restoreRooms, findMember } = require('./rooms');
+const { scheduleBot } = require('./rooms/turns');
+const { shownAvatar, broadcast, viewFor } = require('./rooms/views');
+const { chatEvent, postImage, cleanChat, chatFor } = require('./chat');
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, '../public');
+
+// A request body as raw bytes, up to limit. Bigger ones are refused without being read.
+function readBytes(req, limit) {
+  return new Promise((resolve, reject) => {
+    const tooBig = () => Object.assign(new Error('Images up to 4 MB, please'), { status: 413 });
+    if (Number(req.headers['content-length']) > limit) return reject(tooBig());
+    const chunks = [];
+    let size = 0;
+    // Past the limit, stop keeping what arrives and answer straight away; the reply closes the connection.
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) reject(tooBig());
+      else chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > 1e5) {
+        reject(new Error('Request too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(new Error('Bad JSON')); }
+    });
+  });
+}
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+
+  if (url.pathname === '/events') {
+    let found;
+    try { found = findMember(url.searchParams.get('code'), url.searchParams.get('token')); }
+    catch (e) { res.writeHead(404); return res.end(); }
+    const { room, member } = found;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    member.clients.add(res);
+    member.awayTurns = 0; // back: a later absence draws again before it skips
+    room.lastActive = Date.now();
+    res.write(chatEvent(room, member)); // the chat so far, to this page only
+    broadcast(room);
+    scheduleBot(room); // bots (and away draws) pause while nobody is watching; pick up again. A returning player cancels their own away draw.
+    const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => {
+      clearInterval(ping);
+      member.clients.delete(res);
+      scheduleBot(room); // the player whose turn it is may have just gone away, or nobody is left watching
+      broadcast(room);
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ ok: true, ...storage.leaderboard.period(url.searchParams.get('period') || 'all') }));
+  }
+
+  // Chat images: uploaded as raw bytes (not JSON, so the 100 KB JSON limit doesn't apply), and fetched by members
+  // only. Served with the type found in the bytes, and headers that stop a browser from treating one as a page.
+  if (url.pathname === '/api/image' && req.method === 'POST') {
+    try {
+      const { room, member } = findMember(url.searchParams.get('code'), url.searchParams.get('token'));
+      const bytes = await readBytes(req, ChatImages.MAX_BYTES);
+      room.lastActive = Date.now();
+      const message = postImage(room, member, bytes);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, id: message.id }));
+    } catch (e) {
+      res.writeHead(e.status || 400, { 'Content-Type': 'application/json', ...(e.status === 413 ? { Connection: 'close' } : {}) });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+  if (url.pathname === '/chat-image' && req.method === 'GET') {
+    let image;
+    try {
+      const { room } = findMember(url.searchParams.get('code'), url.searchParams.get('token'));
+      image = room.images.get(Number(url.searchParams.get('id')));
+    } catch (e) { /* not a member */ }
+    if (!image) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {
+      'Content-Type': image.type, 'Content-Length': image.bytes.length, 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'inline',
+      'Cache-Control': 'private, max-age=86400', 'Referrer-Policy': 'no-referrer',
+    });
+    return res.end(image.bytes);
+  }
+
+  if (url.pathname === '/api/rooms' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ ok: true, rooms: OpenRooms.listOpenRooms(rooms, shownAvatar) }));
+  }
+
+  const m = url.pathname.match(/^\/api\/(\w+)$/);
+  if (m && req.method === 'POST' && Object.hasOwn(actions, m[1])) {
+    try {
+      const body = await readBody(req);
+      let result = {};
+      if (m[1] === 'create' || m[1] === 'join') result = actions[m[1]](body);
+      else {
+        const { room, member } = findMember(body.code, body.token);
+        room.lastActive = Date.now(); // only people keep a room alive, not bots playing on their own
+        actions[m[1]](body, room, member);
+        if (m[1] !== 'chat') broadcast(room); // a message goes out as a chat event of its own; the game didn't change
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, ...result }));
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+
+  const file = path.join(PUBLIC, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+// Start listening only when run directly (`node src/server.js`); tests require this file instead.
+if (require.main === module) {
+  const { store } = storage;
+  const restored = restoreRooms();
+  if (store) console.log(`💾 Saving games in progress to ${store.dir}${restored ? ` (restored ${restored})` : ''}`);
+  server.listen(PORT, () => console.log(`🐱 Rummicats running on http://localhost:${PORT}`));
+}
+
+module.exports = { actions, rooms, findMember, server, postImage, cleanChat, viewFor, chatFor, config, restoreRooms, useStore, useLeaderboard };

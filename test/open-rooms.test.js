@@ -5,9 +5,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { actions, rooms, viewFor, server, restoreRooms, useStore } = require('../server.js');
-const { listOpenRooms, LIMIT } = require('../openRooms');
-const Persist = require('../persist.js');
+const { actions, rooms, viewFor, server, restoreRooms, useStore } = require('../src/server.js');
+const { listOpenRooms, LIMIT } = require('../src/openRooms');
+const Persist = require('../src/persist.js');
 
 // Pretend a browser has the room open for this member; only rooms someone has open are listed.
 const watch = (member) => member.clients.add({ write() {} });

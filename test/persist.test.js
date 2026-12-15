@@ -4,8 +4,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { actions, rooms, findMember, restoreRooms, useStore } = require('../server.js');
-const Persist = require('../persist.js');
+const { actions, rooms, findMember, restoreRooms, useStore } = require('../src/server.js');
+const Persist = require('../src/persist.js');
 const { TILES, COLORS } = require('../public/rules.js');
 
 // A fresh save folder per test, and the server using it. All removed when the tests finish.

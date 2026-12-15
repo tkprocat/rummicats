@@ -8,7 +8,7 @@
 //      combination of new sets from its hand, adds single cats to the ends of sets on the table, and splits a
 //      long run to make room for a duplicate cat.
 // It never takes table sets apart beyond that (no big rearrangements). That would be the next level up.
-const { TILES, COLORS, checkSet, checkTurn } = require('./public/rules.js');
+const { TILES, COLORS, checkSet, checkTurn } = require('../public/rules.js');
 
 const NODE_LIMIT = 20000; // cap on the set-combination search, so a turn always takes a few ms at most
 const key = (color, rank) => color + rank;

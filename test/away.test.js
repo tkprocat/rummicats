@@ -6,7 +6,7 @@ const assert = require('node:assert');
 
 process.env.BOT_DELAY_MS = '0';
 process.env.AWAY_DELAY_MS = '150'; // set before loading the server
-const { actions, rooms, viewFor, server } = require('../server.js');
+const { actions, rooms, viewFor, server } = require('../src/server.js');
 
 const GRACE = 150;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
