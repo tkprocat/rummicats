@@ -5,7 +5,7 @@ const assert = require('node:assert');
 // Turn timers fire after 50ms instead of minutes. Set up before loading the server, which reads setTimeout then.
 const realSetTimeout = setTimeout;
 global.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, Math.min(ms, 50), ...args);
-const { actions, rooms, viewFor } = require('../server.js');
+const { actions, rooms, viewFor } = require('../src/server.js');
 
 function newGame(timer = 0) {
   const { code } = actions.create({ name: 'A' });

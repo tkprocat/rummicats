@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 process.env.BOT_DELAY_MS = '0'; // bots play instantly here; set before loading the server
-const { actions, rooms, findMember, server } = require('../server.js');
+const { actions, rooms, findMember, server } = require('../src/server.js');
 
 // Pretend a browser has the room open for this member (bots only play while someone is watching).
 const watch = (member) => { const fake = { write() {} }; member.clients.add(fake); return fake; };
@@ -139,7 +139,7 @@ test('chat works in the lobby and in the game, for players and spectators, and k
   assert.throws(() => actions.chat({ text: '  \n ' }, room, host), /Empty/);
 
   // Each viewer sees which messages are theirs and who was watching; no tokens leak through the chat
-  const { viewFor, chatFor } = require('../server.js');
+  const { viewFor, chatFor } = require('../src/server.js');
   const seen = chatFor(room, guest);
   assert.deepStrictEqual(seen.map((c) => [c.name, c.mine, c.watching]), [['Host', false, false], ['Guest', true, true], ['Host', false, false]]);
   assert.ok(!JSON.stringify(seen).includes(host.token));
@@ -148,7 +148,7 @@ test('chat works in the lobby and in the game, for players and spectators, and k
 });
 
 test('chat messages are trimmed to 200 characters without splitting an emoji, and spam is slowed down', () => {
-  const { cleanChat } = require('../server.js');
+  const { cleanChat } = require('../src/server.js');
   const long = cleanChat('👩‍👩‍👧'.repeat(250));
   assert.strictEqual([...new Intl.Segmenter().segment(long)].length, 200);
   assert.ok(long.endsWith('👩‍👩‍👧'));

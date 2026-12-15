@@ -5,9 +5,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { actions, rooms, server, postImage, restoreRooms, useStore } = require('../server.js');
-const ChatImages = require('../chatImages');
-const Persist = require('../persist.js');
+const { actions, rooms, server, postImage, restoreRooms, useStore } = require('../src/server.js');
+const ChatImages = require('../src/chat/images');
+const Persist = require('../src/persist.js');
 
 // The start of each kind of file, as much as the server reads, then padded out to a given size.
 const ascii = (s) => [...Buffer.from(s, 'latin1')];
@@ -201,6 +201,6 @@ test('after a restart images are gone, but where they were is still shown', (t) 
   assert.strictEqual(restoreRooms(), 1);
   const back = rooms.get(room.code);
   assert.strictEqual(back.images.size, 0);
-  const { chatFor } = require('../server.js');
+  const { chatFor } = require('../src/server.js');
   assert.deepStrictEqual(chatFor(back, back.players[1], back.chat).map((m) => m.image), [{ gone: true }, undefined]);
 });

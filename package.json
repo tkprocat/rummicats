@@ -2,10 +2,10 @@
   "name": "rummicats",
   "version": "1.0.0",
   "description": "Rummikub, but every tile is a cat. 2 to 4 players in the browser, with bots, spectators and chat.",
-  "main": "server.js",
+  "main": "src/server.js",
   "private": true,
   "scripts": {
-    "start": "node server.js",
+    "start": "node src/server.js",
     "test": "node --test"
   },
   "engines": {

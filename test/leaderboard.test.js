@@ -4,10 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { gameResult, standings, periodStart } = require('../leaderboard/score.js');
-const { createLeaderboard } = require('../leaderboard');
-const { actions, rooms, server, useLeaderboard, viewFor, chatFor } = require('../server.js');
-const Persist = require('../persist.js');
+const { gameResult, standings, periodStart } = require('../src/leaderboard/score.js');
+const { createLeaderboard } = require('../src/leaderboard');
+const { actions, rooms, server, useLeaderboard, viewFor, chatFor } = require('../src/server.js');
+const Persist = require('../src/persist.js');
 const { TILES, COLORS } = require('../public/rules.js');
 
 const dirs = [];

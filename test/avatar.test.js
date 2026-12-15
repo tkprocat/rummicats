@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const Avatar = require('../public/avatar.js');
-const { actions, rooms, viewFor, chatFor, config } = require('../server.js');
+const { actions, rooms, viewFor, chatFor, config } = require('../src/server.js');
 
 test('clean keeps known choices and replaces anything else with a default', () => {
   const av = Avatar.clean({ ears: 'fold', fur: 'black', pattern: 'calico', eye: 'javascript:alert(1)', mouth: '<b>', extra: { x: 1 }, toString: 'x' });
