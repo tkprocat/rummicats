@@ -1,0 +1,238 @@
+:root[data-theme="newyear"] {
+  color-scheme: dark;
+  --bg: #101934;
+  --surface: #202e50;
+  --ink: #fff6e6;
+  --muted: #c1cde3;
+  --line: #54678c;
+  --err: #ffa8a1;
+  --felt: #185461;
+  --felt-dark: #133e50;
+  --rack: #463251;
+  --rack-ledge: #281e3b;
+  --champagne: #ffda92;
+}
+
+[data-theme="newyear"] body {
+  min-height: 100vh;
+  background-image: radial-gradient(ellipse at top, #20325a, transparent 70%);
+}
+
+[data-theme="newyear"] header,
+[data-theme="newyear"] #game {
+  background: transparent;
+}
+
+/* Share the skyline, dimming it behind game text and controls. */
+[data-theme="newyear"] body::before,
+[data-theme="newyear"] body:has(#lobby:not(.hidden))::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-theme="newyear"] body::before {
+  background:
+    url(art/newyear-town.svg) center bottom / 100% auto no-repeat,
+    url(art/newyear-stars.svg) center top / 410px auto,
+    linear-gradient(#0b1331, #233368 43%, #b27390 77%, #f8ad83);
+}
+
+[data-theme="newyear"] body:has(#lobby:not(.hidden))::after {
+  --burst: min(32vw, 48vh);
+  background:
+    url(art/newyear-fireworks.svg) left 2vw top 8vh / var(--burst) auto,
+    url(art/newyear-cascade.svg) right 3vw top 12vh / min(26vw, 39vh) auto,
+    url(art/newyear-fireworks.svg) right 22vw top 5vh / 10vw auto,
+    url(art/newyear-fireworks.svg) left -4vw top 42vh / 17vw auto;
+  background-repeat: no-repeat;
+}
+
+[data-theme="newyear"] body:has(#game:not(.hidden))::before {
+  opacity: .52;
+  mask-image: linear-gradient(to bottom, black 35%, #0006 75%, #0005),
+              linear-gradient(to right, #0009, transparent 16% 84%, #0009);
+}
+
+[data-theme="newyear"] #lobby {
+  max-width: 640px;
+  background: linear-gradient(to right, transparent, #101934bf 16% 84%, transparent);
+}
+
+[data-theme="newyear"] :is(h1, .cardTitle, .intro b) {
+  color: var(--champagne);
+}
+
+[data-theme="newyear"] .card {
+  background-image: linear-gradient(#ffffff08, transparent);
+  box-shadow: inset 0 1px 1px #ffda9280, 0 8px 20px var(--shadow-medium);
+}
+
+[data-theme="newyear"] #lobby :is(#name, #codeInput) {
+  min-width: 0;
+  background: var(--bg);
+}
+
+[data-theme="newyear"] input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+[data-theme="newyear"] .switch input:not(:checked)::before {
+  background: var(--muted);
+}
+
+[data-theme="newyear"] :is(button.primary, .periods label:has(input:checked)) {
+  background: var(--champagne);
+  border-color: var(--champagne);
+  color: var(--bg);
+}
+
+[data-theme="newyear"] #tableArea {
+  background-image: radial-gradient(ellipse at center, #ffffff0d, transparent 75%);
+  box-shadow: inset 0 2px 6px var(--shadow-medium);
+}
+
+[data-theme="newyear"] #hand {
+  background-image: linear-gradient(#ffffff0c, transparent 45%, #16072033);
+}
+
+@media (max-width: 740px) {
+  [data-theme="newyear"] #lobby {
+    background: linear-gradient(#101934ca 95px, transparent 160px);
+  }
+
+  [data-theme="newyear"] body:has(#lobby:not(.hidden))::after {
+    display: none;
+  }
+
+  /* Anchor the bursts to the kittens as the header and intro wrap. */
+  [data-theme="newyear"] .lobby-cats::before {
+    content: "";
+    position: absolute;
+    inset: -10px -16px 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      url(art/newyear-fireworks.svg) left -8px center / 98px no-repeat,
+      url(art/newyear-cascade.svg) right -8px center / 98px no-repeat;
+  }
+
+  [data-theme="newyear"] .source a {
+    background: var(--bg);
+  }
+}
+
+/* The tallest two kittens dress for a midnight ball. */
+[data-theme="newyear"] .lobby-cats .kithat,
+[data-theme="newyear"] .lobby-cats :nth-child(odd) > .kitten .party-hat,
+[data-theme="newyear"] .lobby-cats :nth-child(even) > .kitten :is(.top-hat, .bow-tie) { display: inline; }
+[data-theme="newyear"] .lobby-cats .wizard { display: none; }
+
+/* Share the game log's line so the trigger never floats over tiles or controls. */
+[data-theme="newyear"] #game:has(#tableArea:not(.hidden)) .fireworks {
+  display: flex;
+  float: right;
+  width: min(54%, calc(100% - 104px));
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+[data-theme="newyear"] body:has(#tableArea:not(.hidden)) #logo { display: none; }
+[data-theme="newyear"] body:has(#tableArea:not(.hidden)) h1 .gold {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.25em;
+  height: 1.25em;
+  background-size: 1.55em;
+}
+
+/* Keep the display above the felt and wood, but beneath the tiles and controls. */
+[data-theme="newyear"] .fireworkSky {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  opacity: .85;
+}
+@media (min-width: 901px) {
+  [data-theme="newyear"] body.chatOpen .fireworkSky { right: var(--chat-w); }
+}
+[data-theme="newyear"] .fireworkSky .burst { position: absolute; z-index: auto; }
+[data-theme="newyear"] #tableArea { isolation: auto; }
+[data-theme="newyear"] :is(.tier, .playControls, #players, #status, .fireworks) { position: relative; z-index: 1; }
+
+[data-theme="newyear"] :is(.fireworks button, h1 .gold) {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: #101934cc url(art/newyear-fireworks.svg) center / 54px no-repeat;
+  filter: brightness(1.35);
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+
+[data-theme="newyear"] :is(.fireworks button, h1 .gold):is(:hover, :focus-visible) {
+  background-color: #43344d;
+}
+
+[data-theme="newyear"] .burst {
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-theme="newyear"] .burst i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+[data-theme="newyear"] #logBox summary,
+[data-theme="newyear"] .controlLabel {
+  color: var(--ink);
+  text-shadow: 0 1px 3px #101934, 0 0 5px #101934;
+}
+
+[data-theme="newyear"] .burst i::before {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 1px;
+  width: calc(22px * var(--reach));
+  height: 2px;
+  background: linear-gradient(to left, currentColor, transparent);
+  transform-origin: right;
+  transform: rotate(var(--angle));
+}
+
+[data-theme="newyear"] .burst:is(.heart, .paw) i::before { display: none; }
+[data-theme="newyear"] .burst:is(.heart, .paw) i {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+}
+
+@media (max-width: 740px) {
+  /* Keep the kittens' sparks distinct from the printed fireworks behind them. */
+  [data-theme="newyear"] body:has(.burst) .lobby-cats::before { opacity: .15; }
+}
+
+[data-theme="newyear"] .fireworks .spiral {
+  background-image: url(art/newyear-spiral.svg);
+  background-size: 38px;
+}
+[data-theme="newyear"] .fireworks .willow {
+  background-image: url(art/newyear-willow.svg);
+  background-size: 38px;
+}
+[data-theme="newyear"] .burst.spiral i::before { width: calc(11px * var(--reach)); }
+[data-theme="newyear"] .burst.willow i::before { transform: rotate(90deg); height: 1px; width: calc(30px * var(--reach)); }

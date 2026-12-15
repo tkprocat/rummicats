@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 420" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="stone" x2="0" y2="1">
+      <stop stop-color="#605478"/>
+      <stop offset="1" stop-color="#1b2646"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#111d38" stop-opacity="0"/>
+      <stop offset="1" stop-color="#101a35"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff5c3"/>
+      <stop offset="1" stop-color="#ffb36b"/>
+    </radialGradient>
+    <radialGradient id="clocklight">
+      <stop stop-color="#ffca72" stop-opacity=".68"/>
+      <stop offset=".52" stop-color="#ffb05b" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#ff964e" stop-opacity="0"/>
+    </radialGradient>
+    <g id="window">
+      <path d="M-6 10V-4a6 6 0 0 1 12 0v14Z" stroke="#1b2646" stroke-width="3"/>
+      <path d="M0-10v20M-6-3H6" stroke="#443550" fill="none"/>
+      <path d="M-8 11H8" stroke="#989bbc" stroke-width="2"/>
+    </g>
+    <g id="floor">
+      <use xlink:href="#window" x="-26" fill="url(#light)"/>
+      <use xlink:href="#window"/>
+      <use xlink:href="#window" x="26" fill="url(#light)"/>
+    </g>
+    <g id="house" fill="#222b4d">
+      <path d="M-46 0H46V240H-46Z" fill="currentColor"/>
+      <path d="M31-31v-29h11v60H31" fill="#243050"/>
+      <path d="M28-60h16" stroke="#c3cee4" stroke-width="5"/>
+      <path d="M-53 0L-39-45H39L53 0Z" fill="#222b4d"/>
+      <path d="M-53 0L-39-45H39L53 0M-53 0H53" stroke="#a3b7d8" stroke-width="5" fill="none"/>
+      <path d="M-49 2Q-34-4-10 0T48 0" fill="none" stroke="#e0e6f4" stroke-width="4"/>
+      <use xlink:href="#window" x="-19" y="-19" fill="url(#light)"/>
+      <use xlink:href="#window" x="19" y="-19"/>
+      <use xlink:href="#floor" y="26"/>
+      <use xlink:href="#floor" y="63" fill="url(#light)"/>
+      <use xlink:href="#floor" y="100"/>
+      <use xlink:href="#floor" y="137"/>
+    </g>
+    <g id="gable">
+      <use xlink:href="#house"/>
+      <path d="M-46 3v-22h13v-18h12v-19H-9v-16H9v16H21v19H33v18H46V3" fill="currentColor" stroke="#d3ddf2" stroke-width="4"/>
+      <use xlink:href="#window" y="-27" fill="url(#light)"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#house" x="46" y="22" color="#685976"/>
+      <use xlink:href="#gable" x="142" color="#985e69"/>
+      <use xlink:href="#house" x="238" y="34" color="#40587b"/>
+      <use xlink:href="#gable" x="334" y="12" color="#766080"/>
+      <use xlink:href="#house" x="430" color="#36506b"/>
+    </g>
+    <g id="spire">
+      <path d="M-19 220V2H19V220" fill="url(#stone)"/>
+      <path d="M-24 0Q-7-21 0-98Q7-21 24 0Z" fill="#1e294b"/>
+      <path d="M0-98Q7-21 24 0H10Z" fill="#464870"/>
+      <path d="M-24 0H24" stroke="#c6d9f6" stroke-width="4"/>
+      <circle cy="-98" r="3" fill="#ffce87"/>
+      <use xlink:href="#window" y="21" fill="url(#light)"/>
+    </g>
+    <path id="tick" d="M0-23v4M0 23v-4M23 0h-4M-23 0h4" stroke="#553653" stroke-width="2"/>
+  </defs>
+
+  <!-- Hills and the far bank -->
+  <path d="M0 153Q275 244 540 192T940 216Q1220 238 1440 130V420H0" fill="#595683"/>
+  <g opacity=".65">
+    <use xlink:href="#spire" transform="translate(335 142) scale(.71)"/>
+    <use xlink:href="#spire" transform="translate(367 142) scale(.71)"/>
+    <use xlink:href="#spire" transform="translate(1096 171) scale(.8)"/>
+    <use xlink:href="#row" transform="translate(-60 210) scale(.66)"/>
+    <use xlink:href="#row" transform="translate(255 230) scale(.66)"/>
+    <use xlink:href="#row" transform="translate(895 224) scale(.66)"/>
+    <use xlink:href="#row" transform="translate(1210 195) scale(.66)"/>
+  </g>
+
+  <!-- Town hall at midnight -->
+  <g transform="translate(189 0)">
+    <path d="M-41 139H41V352H-41Z" fill="url(#stone)" stroke="#253157" stroke-width="4"/>
+    <use xlink:href="#spire" transform="translate(0 110)"/>
+    <path d="M-53 139Q-34 124-21 106H21Q34 124 53 139Z" fill="#222c4f"/>
+    <path d="M-53 139H53M-42 215H42M-22 106H22" stroke="#d4dff2" stroke-width="5"/>
+    <path d="M-48 141v-32M48 141v-32" stroke="#273455" stroke-width="4"/>
+    <circle cx="-48" cy="106" r="3" fill="#ffd28c"/>
+    <circle cx="48" cy="106" r="3" fill="#ffd28c"/>
+    <circle cy="177" r="74" fill="url(#clocklight)"/>
+    <circle cy="177" r="31" fill="#222b49" stroke="#e7ae74" stroke-width="2"/>
+    <circle cy="177" r="26" fill="url(#light)"/>
+    <g transform="translate(0 177)">
+      <use xlink:href="#tick"/>
+      <use xlink:href="#tick" transform="rotate(30)"/>
+      <use xlink:href="#tick" transform="rotate(60)"/>
+      <path d="M0 4V-17M0 0L-2-12" stroke="#352448" stroke-width="3"/>
+      <circle r="3" fill="#352448"/>
+    </g>
+    <use xlink:href="#floor" y="239" fill="url(#light)"/>
+  </g>
+
+  <!-- Twin steeples -->
+  <path d="M1200 240l49-91 51 91v95h-100" fill="#323859"/>
+  <use xlink:href="#spire" transform="translate(1200 161) scale(1.2)"/>
+  <use xlink:href="#spire" transform="translate(1296 161) scale(1.2)"/>
+  <circle cx="1248" cy="213" r="12" fill="url(#light)" stroke="#1e2849" stroke-width="5"/>
+  <path d="M1238 213h20M1248 203v20" stroke="#323859" stroke-width="2"/>
+
+  <use xlink:href="#row" x="-54" y="265"/>
+  <use xlink:href="#row" x="426" y="267"/>
+  <use xlink:href="#row" x="906" y="257"/>
+  <use xlink:href="#house" x="1432" y="222" color="#715369"/>
+  <path d="M0 241H1440V420H0Z" fill="url(#shade)"/>
+  <g transform="translate(-80 393) scale(1.42)">
+    <use xlink:href="#row"/>
+    <use xlink:href="#row" x="480"/>
+    <use xlink:href="#row" x="960"/>
+  </g>
+  <path d="M0 328H1440V420H0Z" fill="url(#shade)"/>
+</svg>

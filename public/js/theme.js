@@ -1,10 +1,11 @@
-// Normal, dark, Halloween or Christmas look, remembered in this browser, plus the pokeable decorations.
+// Saved themes and pokeable decorations.
 import { $, store, reducedMotion } from './dom.js';
 import { artReady, kittenSvg, pumpkinSvg, presentSvg, treeSvg, skySvg } from './art.js';
+import { addFireworks } from './fireworks.js';
 import { startSnow, stopSnow } from './snow.js';
 import { startSleigh, stopSleigh, turnSleigh } from './sleigh.js';
 
-const THEME_LOGOS = { normal: '🐾', dark: '🌙', halloween: '🎃', christmas: '🎄' };
+const THEME_LOGOS = { normal: '🐾', dark: '🌙', halloween: '🎃', christmas: '🎄', newyear: '🎆' };
 
 // Fill the decoration spots in the page for a theme; CSS only shows them in the holiday themes.
 function decorate(theme) {
@@ -15,10 +16,8 @@ function decorate(theme) {
   fill('.lobby-cats', lobbyCats.map(([h, fur, hat, flip]) => `<span class="${flip ? 'flip' : ''}">${kittenSvg(h, fur, xmas ? 'santa' : hat)}</span>`).join(''));
   if (xmas) {
     fill('.deco-table', `<div class="left">${presentSvg(40)}${presentSvg(26, '#2f8a4f', '#fff')}</div><div class="right">${presentSvg(28, '#6c87ad', '#fff')}${presentSvg(38, '#2f8a4f', '#d8322f')}</div>`);
-    fill('.deco-rack', `${presentSvg(30, '#6c87ad', '#fff')}${kittenSvg(74, 'midnight', 'santa')}`);
     fill('.deco-card', `<div class="patch">${presentSvg(32)}${presentSvg(22, '#2f8a4f', '#fff')}</div>`);
     fill('.deco-side.left', `${kittenSvg(110, 'smoky', 'santa')}${treeSvg(130)}${presentSvg(40, '#2f8a4f', '#fff')}`);
-    fill('.deco-side.right', `${presentSvg(44, '#6c87ad', '#fff')}${presentSvg(56)}${kittenSvg(110, 'pinky', 'santa')}`);
     fill('.deco-sky', '');
     startSnow();
     startSleigh();
@@ -26,6 +25,7 @@ function decorate(theme) {
   }
   stopSnow();
   stopSleigh();
+  if (theme !== 'halloween') return;
   fill('.deco-table', `<div class="left">${pumpkinSvg(46)}${pumpkinSvg(28, false)}</div><div class="right">${pumpkinSvg(30, false)}${pumpkinSvg(40)}</div>`);
   fill('.deco-rack', `${pumpkinSvg(30)}${kittenSvg(74, 'midnight', '#4b2a7a')}`);
   fill('.deco-card', `<div class="patch">${pumpkinSvg(34)}${pumpkinSvg(24, false)}</div>`);
@@ -35,7 +35,7 @@ function decorate(theme) {
 }
 
 function setTheme(theme) {
-  if (!THEME_LOGOS[theme]) theme = 'normal';
+  if (!Object.hasOwn(THEME_LOGOS, theme)) theme = 'normal';
   if (theme === 'normal') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
   $('logo').textContent = THEME_LOGOS[theme];
@@ -46,7 +46,11 @@ function setTheme(theme) {
 
 // Poke a kitten, pumpkin, present or tree: the kitten hops and says something, the others wobble.
 const MEWS = ['mew!', 'purr…', 'meow ✨', 'mrrp?'];
-const THEME_MEWS = { halloween: ['abracadabra!', 'hocus pocus!', 'boo!'], christmas: ['ho ho ho!', 'jingle!', 'merry meowmas!'] };
+const THEME_MEWS = {
+  halloween: ['abracadabra!', 'hocus pocus!', 'boo!'],
+  christmas: ['ho ho ho!', 'jingle!', 'merry meowmas!'],
+  newyear: ['bonne année!', 'godt nytår!', 'frohes Neues!', 'happy mew year!'],
+};
 
 function pop(cls, x, y, text) {
   const el = document.createElement('span');
@@ -85,7 +89,7 @@ function poke(e) {
   const sparks = reducedMotion() ? 0 : 6;
   if (deco.classList.contains('kitten')) {
     const mews = [...MEWS, ...(THEME_MEWS[theme] || [])];
-    pop('bubble', x, r.top + (theme === 'halloween' || xmas ? 0 : r.height * 0.25) - 4, mews[Math.floor(Math.random() * mews.length)]);
+    pop('bubble', x, r.top + (THEME_MEWS[theme] ? 0 : r.height * 0.25) - 4, mews[Math.floor(Math.random() * mews.length)]);
     for (let k = 0; k < sparks; k++) pop(xmas ? 'sparkle flake' : 'sparkle', x, r.top + r.height * 0.25, xmas ? '❄' : '✦');
   } else {
     for (let k = 0; k < sparks; k++) pop(xmas ? 'sparkle' : 'sparkle ember', x, r.top + r.height * 0.4, '✦');
@@ -93,6 +97,7 @@ function poke(e) {
 }
 
 export function initTheme() {
+  addFireworks();
   setTheme(store.get('theme') || 'normal');
   $('themePick').onchange = (e) => setTheme(e.target.value);
   document.addEventListener('click', poke);

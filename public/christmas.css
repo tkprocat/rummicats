@@ -1,0 +1,115 @@
+/* Keep the snow and sleigh visible beside the lobby even on smaller laptops.
+   Fade them behind the copy and leave the playing area opaque. */
+:root[data-theme="christmas"] {
+  color-scheme: dark;
+  --ink: #f3efe6;
+  --tile-back: #e9eeec;
+  --tile-edge: #aeb6b2;
+  --err: #ff8a7a;
+  --bg: #102037;
+  --surface: #203750;
+  --line: #486580;
+  --muted: #bed0dc;
+  --felt: #195441;
+  --felt-dark: #143f35;
+  --rack: #682435;
+  --rack-ledge: #401523;
+  --candlelight: #ffda92;
+}
+
+[data-theme="christmas"] body {
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 0 35%, #246f7666, transparent 56%),
+    radial-gradient(ellipse at 100% 65%, #52549166, transparent 54%);
+}
+
+[data-theme="christmas"] #lobby {
+  max-width: 580px;
+  --fade: clamp(16px, 50% - 240px, 50px);
+  background: linear-gradient(to right, transparent, #102037ee var(--fade) calc(100% - var(--fade)), transparent);
+}
+
+[data-theme="christmas"] .card {
+  background-image: linear-gradient(#ffffff08, transparent);
+  box-shadow: inset 0 1px #ffffff38, 0 6px 18px var(--shadow-medium);
+}
+
+[data-theme="christmas"] #lobby :is(#name, #codeInput) {
+  min-width: 0;
+  background: var(--bg);
+}
+
+[data-theme="christmas"] #lobby input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+[data-theme="christmas"] .switch input:not(:checked)::before {
+  background: var(--muted);
+}
+
+[data-theme="christmas"] :is(button.primary, .periods label:has(input:checked)) {
+  background: var(--candlelight);
+  border-color: var(--candlelight);
+  color: var(--bg);
+}
+
+[data-theme="christmas"] #tableArea {
+  background-image: radial-gradient(ellipse at center, #ffffff0b, transparent 75%);
+  box-shadow: inset 0 2px 6px var(--shadow-medium);
+}
+
+[data-theme="christmas"] #hand {
+  background-image: linear-gradient(#ffffff08, transparent 45%, #26051633);
+}
+
+/* Let the winter sky continue behind the header and between the playing surfaces. */
+[data-theme="christmas"] header,
+[data-theme="christmas"] #game {
+  background: transparent;
+}
+
+[data-theme="christmas"] .deco-side.right {
+  display: none;
+}
+
+/* The village sits behind the sleigh and falling snow. */
+[data-theme="christmas"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -3;
+  background:
+    url(art/christmas-village.svg) center bottom / 100% auto no-repeat,
+    url(art/newyear-stars.svg) top center / 420px auto,
+    linear-gradient(#0b1930, #20516b 55%, #c1a8af 85%);
+}
+
+[data-theme="christmas"] body:has(#game:not(.hidden))::before {
+  opacity: .21;
+}
+
+[data-theme="christmas"] body:has(#lobby:not(.hidden)) .deco-side {
+  display: none;
+}
+
+[data-theme="christmas"] .lobby-cats::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -21px;
+  height: 34px;
+  background: url(art/christmas-lights.svg) center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  [data-theme="christmas"] body::before {
+    background-size: 100% auto, 330px auto, 100% 100%;
+  }
+  [data-theme="christmas"] #lobby {
+    background: linear-gradient(90deg, transparent, #102037aa 16% 84%, transparent);
+  }
+}

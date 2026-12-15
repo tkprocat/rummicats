@@ -115,21 +115,6 @@
   --err: #ff8a6a;
 }
 /* Christmas: a snowy winter night, a pine-green table, a cranberry rack, cats in Santa hats */
-:root[data-theme="christmas"] {
-  color-scheme: dark;
-  --bg: #142233;
-  --felt: #1f5a3a;
-  --felt-dark: #174a2f;
-  --ink: #f3efe6;
-  --muted: #a9bccb;
-  --rack: #5a1f22;
-  --rack-ledge: #331013;
-  --tile-back: #e9eeec;
-  --tile-edge: #aeb6b2;
-  --surface: #1e3045;
-  --line: #355068;
-  --err: #ff8a7a;
-}
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; background: var(--bg); color: var(--ink); }
@@ -380,14 +365,14 @@ header, .screen { position: relative; z-index: 0; background: var(--bg); }
 #tableArea > :not(.deco) { position: relative; z-index: 1; }
 .deco-table { position: absolute; inset: 0; z-index: 0; }
 .gameDecorations { display: none; }
-:is([data-theme="halloween"], [data-theme="christmas"]) #game:has(#tableArea:not(.hidden)) .gameDecorations { display: flex; align-items: flex-end; justify-content: flex-end; min-height: 100px; padding: 24px 10px 0; }
+[data-theme="halloween"] #game:has(#tableArea:not(.hidden)) .gameDecorations { display: flex; align-items: flex-end; justify-content: flex-end; min-height: 100px; padding: 24px 10px 0; }
 .deco-table .left, .deco-table .right { position: absolute; bottom: 6px; display: flex; align-items: flex-end; gap: 2px; }
 .deco-table .left { left: 10px; }
 .deco-table .right { right: 10px; }
 
 #handBar { position: relative; }
 .deco-rack { flex: none; }
-:is([data-theme="halloween"], [data-theme="christmas"]) .deco-rack { display: flex; align-items: flex-end; gap: 2px; }
+[data-theme="halloween"] .deco-rack { display: flex; align-items: flex-end; gap: 2px; }
 
 .card { position: relative; }
 .deco-card .patch { position: absolute; left: -14px; bottom: -12px; display: flex; align-items: flex-end; }

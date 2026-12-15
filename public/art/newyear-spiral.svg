@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -22 44 44" fill="none" stroke-linecap="round">
+  <defs>
+    <g id="arm">
+      <path d="M1 0 Q11 -8 16 3 Q19 10 12 16" stroke="#88eee4" stroke-width="2" stroke-dasharray="1 3 6 3 2 4"/>
+      <path d="M3 -1 Q12 -6 13 5" stroke="#e0fff8" stroke-width="1.2"/>
+      <path d="M15 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#c6fffa"/>
+    </g>
+  </defs>
+  <use href="#arm"/><use href="#arm" transform="rotate(90)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(270)"/>
+  <circle r="2" fill="#fff"/>
+</svg>

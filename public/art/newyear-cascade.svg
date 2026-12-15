@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -90 300 245">
+  <defs>
+    <radialGradient id="shine">
+      <stop stop-color="#fffacd"/><stop offset=".18" stop-color="#ffba72" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#e99472" stop-opacity="0"/>
+    </radialGradient>
+    <g id="fan" fill="none" stroke-linecap="round">
+      <path d="M3 0Q122-150 140 74M4 4Q109-111 121 97M0 3Q84-108 92 126M1 4Q66-88 65 116M0 0Q42-70 39 143M2 3Q21-54 15 83"
+        stroke="#ffcd88" stroke-width="2" stroke-dasharray="14 3 6 3 5 4 2 3 1 4 1 5"/>
+      <path d="M2-3Q93-120 105 67M0 3Q61-66 78 82M0 0Q34-82 28 116M6-4Q114-120 129 49"
+        stroke="#fff1bc" stroke-width="1.6" stroke-dasharray="4 3 3 6 1 5"/>
+      <path d="M104-9v12m-5-6h10M65 70v10m-4-5h8M120 45v8m-3-4h6M34 28v8m-3-4h6" stroke="#fff7db" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <circle r="88" fill="url(#shine)"/>
+  <use href="#fan"/><use href="#fan" transform="scale(-.95 .9)"/>
+  <g opacity=".55" transform="scale(.69 .72)"><use href="#fan"/><use href="#fan" transform="scale(-.95 .9)"/></g>
+  <path d="M0-15L3-3L14 0L3 3L0 15L-3 3L-14 0L-3-3Z" fill="#fff3cd"/>
+</svg>

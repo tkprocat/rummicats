@@ -14,7 +14,7 @@
   <circle cx="39" cy="43.6" r="1" fill="#fff"/>
   <polygon points="30,51 34,51 32,53" fill="#ffb3a7"/>
   <path d="M14 49 l9 1 M14 53 l9 -1 M50 49 l-9 1 M50 53 l-9 -1" stroke="#fff9" stroke-width=".8"/>
-  <!-- The hat bounces when the kitten is poked. Only one of the two hats is shown. -->
+  <!-- The hat bounces when the kitten is poked. Only one hat is shown at a time. -->
   <g class="kithat">
     <g class="wizard">
       <polygon class="hat-fill" points="19,34 45,34 37,9 47,3 30,6" fill="#4b2a7a"/>
@@ -31,5 +31,20 @@
       <rect x="15" y="31" width="34" height="7" rx="3.5" fill="#fff"/>
       <circle cx="48" cy="22" r="4" fill="#fff"/>
     </g>
+    <g class="top-hat" display="none" transform="rotate(-9 32 32)">
+      <path d="M22 33 19 11 Q32 8 45 11 L42 33Z" fill="#222039" stroke="#ffda92" stroke-width="1.5"/>
+      <path d="M22 13 24 26 27 26 26 12Z" fill="#ffffff38"/>
+      <path d="M22 26 Q32 24 42 26 L42 32 H22Z" fill="#ffda92"/>
+      <ellipse cx="32" cy="33" rx="17" ry="3" fill="#292742" stroke="#ffda92" stroke-width="1.5"/>
+    </g>
+    <g class="party-hat" display="none" transform="rotate(9 32 32)">
+      <path d="M21 33 32 6 43 33 Q32 36 21 33" fill="#ffda92"/>
+      <path d="M28 16 34 11 36 16 25 24Z M22 31 38 21 40 26 28 34 21 33Z" fill="#b14b65"/>
+      <circle cx="32" cy="6" r="3.8" fill="#fff3cd"/>
+    </g>
+  </g>
+  <g class="bow-tie" display="none">
+    <path d="M32 61 24 57 Q21 61 24 66 L32 62 40 66 Q43 61 40 57Z" fill="#a0efe6" stroke="#283251"/>
+    <circle cx="32" cy="61.5" r="2.6" fill="#ffda92"/>
   </g>
 </svg>
