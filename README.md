@@ -25,6 +25,10 @@ Every push to `main` publishes an image to the GitHub Container Registry (see `.
 docker run -p 3000:3000 -v rummicats-data:/data ghcr.io/tkprocat/rummicats
 ```
 
+After publishing, GitHub Actions keeps `latest` and the ten most recent previous builds tagged `sha-<commit>`.
+Older commit tags expire, so keep a separate copy if you need a specific build for longer.
+Pull requests from this repository preview the cleanup in the build summary.
+
 Pass settings with `-e`, e.g. `-e KAT_JOKE=1`.
 
 ### Games survive restarts
