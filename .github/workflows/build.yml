@@ -57,3 +57,16 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Count complete builds, not the untagged platform and attestation manifests they reference.
+      # Exclude latest before counting the ten previous builds. Fork PRs lack package access.
+      - name: Keep latest and ten previous images (dry run on pull requests)
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          dry-run: ${{ github.event_name != 'push' }}
+          exclude-tags: latest
+          delete-tags: 'sha-*'
+          keep-n-tagged: 10
+          delete-untagged: false
+          validate: true
