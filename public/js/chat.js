@@ -22,6 +22,7 @@ let roomPublic = false; // in a public room other people's images start blurred
 const revealed = new Set(); // images shown with "Show image", per room, for as long as the page stays open
 
 const isOpen = () => document.body.classList.contains('chatOpen');
+const isPhone = () => matchMedia('(max-width: 900px)').matches; // where the open panel covers the game
 
 // A message of only emoji is shown big with no bubble, like in most chat apps. A long one wraps onto more lines.
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}\u200D\uFE0F\u20E3\s])+$/u;
@@ -293,14 +294,14 @@ export function receiveChat({ code: room, public: isPublic, reset, messages: inc
 
 function setOpen(open) {
   document.body.classList.toggle('chatOpen', open);
-  store.set('chatOpen', open ? '1' : '0');
+  if (!isPhone()) store.set('chatOpen', open ? '1' : '0');
   $('chatTab').setAttribute('aria-expanded', open);
   if (open) {
     markSeen();
     const list = $('chatList');
     list.scrollTop = list.scrollHeight;
     // On a phone the panel covers the game, so don't pop the keyboard up uninvited.
-    if (!matchMedia('(max-width: 900px)').matches) $('chatInput').focus({ preventScroll: true });
+    if (!isPhone()) $('chatInput').focus({ preventScroll: true });
   } else {
     showPicker(false);
   }
@@ -458,7 +459,6 @@ export function initChat() {
   document.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#emojiPicker, #emojiBtn')) showPicker(false);
   });
-  // Open on wide screens unless you closed it last time; closed on phones, where it would cover the game.
-  const saved = store.get('chatOpen');
-  setOpen(saved ? saved === '1' : !matchMedia('(max-width: 900px)').matches);
+  // Open on wide screens unless you closed it last time; always closed on phones, where it would cover the game.
+  setOpen(!isPhone() && store.get('chatOpen') !== '0');
 }
