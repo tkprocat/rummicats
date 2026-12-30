@@ -26,8 +26,35 @@ test('malformed drafts are dropped instead of being sent to every player', () =>
     actions.draft({ table }, room, current(room));
     assert.strictEqual(room.draft, null, JSON.stringify(table));
   }
-  actions.draft({ table: [[0, 1, 2]] }, room, current(room));
-  assert.deepStrictEqual(room.draft, [[0, 1, 2]]);
+  const own = current(room).hand.slice(0, 3);
+  actions.draft({ table: [own] }, room, current(room));
+  assert.deepStrictEqual(room.draft, [own]);
+});
+
+test('a draft only shows cats from the table and the player\'s own paws, each once', () => {
+  const room = newGame();
+  const player = current(room);
+  const other = room.players.find((p) => p !== player);
+  room.table = [room.pool.splice(0, 3)];
+  const [set] = room.table;
+  const refused = {
+    'a cat in another player\'s paws': [set, [other.hand[0]]],
+    'a cat still in the pile': [set, [room.pool[0]]],
+    'their own cat twice': [set, [player.hand[0], player.hand[0]]],
+    'a table cat twice': [set, set],
+  };
+  for (const [why, table] of Object.entries(refused)) {
+    actions.draft({ table }, room, player);
+    assert.strictEqual(room.draft, null, why);
+  }
+  actions.draft({ table: [[set[0], player.hand[0]], [], [set[1]]] }, room, player); // half-done moves are fine
+  assert.deepStrictEqual(room.draft, [[set[0], player.hand[0]], [set[1]]], 'without the empty set');
+});
+
+test('a room that could not be created is not left behind', () => {
+  const before = rooms.size;
+  assert.throws(() => actions.create({ name: { toString: 1 } }));
+  assert.strictEqual(rooms.size, before);
 });
 
 test('commit refuses tile ids that do not exist', () => {

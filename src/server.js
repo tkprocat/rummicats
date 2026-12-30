@@ -14,38 +14,39 @@ const { chatEvent, postImage, cleanChat, chatFor } = require('./chat');
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, '../public');
 
-// A request body as raw bytes, up to limit. Bigger ones are refused without being read.
-function readBytes(req, limit) {
+const JSON_BYTES = 1e5;
+const DISCARD_BYTES = 16 * 1024 * 1024; // how much of a too big upload to read past, so its sender gets the answer
+
+// A request body as raw bytes, up to limit. The rest of a bigger one is thrown away as it arrives and then refused:
+// answering and closing while it's still being sent would show up as a lost connection instead of the message. One
+// too big even for that is refused straight away.
+function readBytes(req, limit, message) {
   return new Promise((resolve, reject) => {
-    const tooBig = () => Object.assign(new Error('Images up to 4 MB, please'), { status: 413 });
-    if (Number(req.headers['content-length']) > limit) return reject(tooBig());
-    const chunks = [];
+    const tooBig = () => Object.assign(new Error(message), { status: 413 });
+    if (Number(req.headers['content-length']) > limit + DISCARD_BYTES) return reject(tooBig());
+    let chunks = [];
     let size = 0;
-    // Past the limit, stop keeping what arrives and answer straight away; the reply closes the connection.
     req.on('data', (c) => {
       size += c.length;
-      if (size > limit) reject(tooBig());
-      else chunks.push(c);
+      if (size <= limit) return chunks.push(c);
+      chunks = [];
+      if (size > limit + DISCARD_BYTES) reject(tooBig());
     });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('end', () => (size > limit ? reject(tooBig()) : resolve(Buffer.concat(chunks))));
     req.on('error', reject);
   });
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (c) => {
-      data += c;
-      if (data.length > 1e5) {
-        reject(new Error('Request too large'));
-        req.destroy();
-      }
-    });
-    req.on('end', () => {
-      try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(new Error('Bad JSON')); }
-    });
-  });
+// A JSON body. Decoded in one go, since a character can be split between two chunks.
+async function readBody(req) {
+  const text = (await readBytes(req, JSON_BYTES, 'Request too large')).toString('utf8');
+  try { return text ? JSON.parse(text) : {}; } catch (e) { throw new Error('Bad JSON'); }
+}
+
+// Refuse an API request. After a body that was too big the connection closes, as some of it may be unread.
+function sendError(res, e) {
+  res.writeHead(e.status || 400, { 'Content-Type': 'application/json', ...(e.status === 413 ? { Connection: 'close' } : {}) });
+  res.end(JSON.stringify({ ok: false, error: e.message }));
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -88,14 +89,13 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/image' && req.method === 'POST') {
     try {
       const { room, member } = findMember(url.searchParams.get('code'), url.searchParams.get('token'));
-      const bytes = await readBytes(req, ChatImages.MAX_BYTES);
+      const bytes = await readBytes(req, ChatImages.MAX_BYTES, 'Images up to 4 MB, please');
       room.lastActive = Date.now();
       const message = postImage(room, member, bytes);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, id: message.id }));
     } catch (e) {
-      res.writeHead(e.status || 400, { 'Content-Type': 'application/json', ...(e.status === 413 ? { Connection: 'close' } : {}) });
-      res.end(JSON.stringify({ ok: false, error: e.message }));
+      sendError(res, e);
     }
     return;
   }
@@ -134,8 +134,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, ...result }));
     } catch (e) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: e.message }));
+      sendError(res, e);
     }
     return;
   }

@@ -220,6 +220,7 @@ node --test
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
 - `test/art.test.js`: artwork the page animates keeps its class names (Santa's sleigh)
 - `test/turn-timers.test.js`: what a player draws when the turn or idle timer ends their turn, with either or both set
+- `test/request-body.test.js`: characters split between network chunks, and bodies that are too big
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, spectators coming and going, and timers pausing in an empty room
