@@ -114,7 +114,9 @@ test('spectators coming and going do not push the countdown back', async () => {
   for (let i = 0; i < 3; i++) await (await connect(room, fan))();
   assert.strictEqual(room.awayEnds, ends, 'same countdown');
   await waitFor(() => room.turnId !== turnId);
-  assert.ok(Date.now() >= ends);
+  // Timers and Date.now() round to whole milliseconds separately, so the draw can look a moment early.
+  const early = ends - Date.now();
+  assert.ok(early <= 5, `the turn ended ${early} ms before the countdown did`);
 });
 
 test('nothing is drawn while nobody has the room open; it waits for someone to come back', async () => {
