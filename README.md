@@ -124,8 +124,8 @@ player list and next to your chat messages. Bots get a random cat. The server on
 ## Chat
 
 Everyone in a room (players and spectators) can chat in the lobby and during the game. The chat panel sits on the
-right and collapses to a 💬 tab that shows how many messages you haven't read; it starts open on wide screens and
-closed on phones, and remembers your choice. Drag its left edge to make it wider or narrower (or focus the
+right and collapses to a 💬 tab that shows how many messages you haven't read; on wide screens it
+starts open and remembers your choice, and on phones it always starts closed. Drag its left edge to make it wider or narrower (or focus the
 edge and use the arrow keys, Shift for bigger steps); double-click the edge to reset. The width is remembered too.
 The 😺 button opens an emoji picker (cats, faces, hands, fun, and your recently used ones). A message of only emoji is
 shown big with no bubble, wrapping onto more lines when it is long. Messages are plain text, up to 200 characters (an emoji counts as one), and the server keeps the last 60
@@ -222,6 +222,7 @@ node --test
 - `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
 - `test/chat-links.test.js`: which YouTube links get a player, and the player address built from them
 - `test/chat-events.test.js`: chat sent on its own over the event stream, never inside game updates
+- `test/chat-panel.test.js`: whether the chat panel starts open, on wide screens and phones
 - `test/chat-images.test.js`: chat images: which files count, uploading, fetching, and how long they're kept
 - `test/rooms.test.js`: spectating, adding and removing bots, a 4-bot game played to the end, and chat
 - `test/open-rooms.test.js`: public and private rooms, watching public games, and the public rooms endpoint
