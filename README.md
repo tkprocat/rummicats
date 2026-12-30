@@ -214,6 +214,7 @@ node --test
   - `dom.js`: tiny shared helpers (`$`, settings storage)
 - `public/art/*.svg`: the cats, kittens and holiday decorations, editable in any design tool (see `public/art/README.md`)
 - `test/replay.test.js`: rule tests (Node's built-in test runner, no dependencies)
+- `test/http.test.js`: malformed HTTP requests are refused without stopping the server
 - `test/server.test.js`: checks that the server rejects malformed input from clients, plus the turn and idle timers
 - `test/art.test.js`: artwork the page animates keeps its class names (Santa's sleigh)
 - `test/turn-timers.test.js`: what a player draws when the turn or idle timer ends their turn, with either or both set

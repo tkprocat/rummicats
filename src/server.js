@@ -51,7 +51,10 @@ function readBody(req) {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+  // Some request targets aren't valid URLs ("//", say). Uncaught, that error would take the whole server down.
+  let url;
+  try { url = new URL(req.url, 'http://x'); }
+  catch (e) { res.writeHead(400); return res.end('Bad request'); }
 
   if (url.pathname === '/events') {
     let found;
