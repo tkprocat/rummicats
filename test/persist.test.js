@@ -71,7 +71,8 @@ test('a game comes back after a restart at the start of the turn it was on', () 
   }, before);
   assert.strictEqual(back.draft, null, 'the turn starts over');
   assert.deepStrictEqual([back.turnLimit, back.glow, back.started], [120, false, true], 'settings stay');
-  assert.ok(back.turnEnds > Date.now() + 110e3, 'the current player gets a fresh turn timer');
+  assert.strictEqual(back.turnEnds, null, 'the turn timer waits until someone has the room open');
+  assert.strictEqual(back.turnLeft, 120e3, 'and then it is a fresh one');
 
   // Everyone gets back in with the token their browser kept, and the host is still the host.
   assert.strictEqual(findMember(code, token).member, back.players[0]);

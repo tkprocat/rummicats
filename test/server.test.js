@@ -7,10 +7,14 @@ const realSetTimeout = setTimeout;
 global.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, Math.min(ms, 50), ...args);
 const { actions, rooms, viewFor } = require('../src/server.js');
 
+// Pretend a browser has the room open for each of them: the timers only run while someone does.
+const watch = (room) => { for (const p of room.players) if (!p.bot) p.clients.add({ write() {} }); };
+
 function newGame(timer = 0) {
   const { code } = actions.create({ name: 'A' });
   actions.join({ code, name: 'B' });
   const room = rooms.get(code);
+  watch(room);
   actions.start({ timer }, room, room.players[0]);
   return room;
 }
@@ -48,6 +52,7 @@ function idleGame(idle, names = ['A', 'B']) {
   const { code } = actions.create({ name: names[0] });
   for (const n of names.slice(1)) actions.join({ code, name: n });
   const room = rooms.get(code);
+  watch(room);
   actions.settings({ idle }, room, room.host);
   actions.start({}, room, room.host);
   return room;
@@ -145,9 +150,9 @@ test('bots never get an idle timer', async () => {
   const { code } = actions.create({ name: 'A' });
   const room = rooms.get(code);
   actions.addBot({}, room, room.host);
+  watch(room);
   actions.start({ idle: 60 }, room, room.host);
-  // Nobody has the room open, so the bot waits; the person's turn (if first) is skipped for being idle.
-  await new Promise((resolve) => realSetTimeout(resolve, 120));
+  if (!current(room).bot) actions.draw(null, room, current(room));
   assert.ok(current(room).bot);
   assert.strictEqual(room.idleEnds, null);
   stopTimers(room);

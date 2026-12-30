@@ -24,6 +24,7 @@ function game({ timer = 0, idle = 0 } = {}) {
   const { code } = actions.create({ name: 'A' });
   actions.join({ code, name: 'B' });
   const room = rooms.get(code);
+  for (const p of room.players) p.clients.add({ write() {} }); // both have the room open: timers pause when nobody does
   actions.start({ timer, idle }, room, room.host);
   games.push(room);
   return room;
