@@ -62,9 +62,14 @@ const actions = {
     const room = newRoom(newCode());
     room.public = body.public === true;
     rooms.set(room.code, room);
-    const result = actions.join({ ...body, code: room.code });
-    room.host = room.players[0];
-    return result;
+    try {
+      const result = actions.join({ ...body, code: room.code });
+      room.host = room.players[0];
+      return result;
+    } catch (e) {
+      rooms.delete(room.code); // nobody got in, so don't leave an empty room behind
+      throw e;
+    }
   },
 
   // Take a seat, or watch if all 4 seats are taken (by people or bots). A game that has started, public or private,

@@ -183,6 +183,14 @@ function isTable(table) {
   return Array.isArray(table) && table.every((s) => Array.isArray(s) && s.every(isId));
 }
 
+// Could this player have laid out this table? Only cats from the table and their own paws, each at most once. It
+// doesn't have to be valid, or complete: a wild cat they swapped out is in their paws until they play it.
+function isTheirs(room, player, table) {
+  const ids = table.flat();
+  const allowed = new Set([...room.table.flat(), ...player.hand]);
+  return new Set(ids).size === ids.length && ids.every((id) => allowed.has(id));
+}
+
 // Group order alone does not change any tile or set, including their order within a set.
 function sameGroups(a, b) {
   return a.length === b.length && JSON.stringify(a.map((s) => JSON.stringify(s)).sort()) ===
@@ -196,10 +204,10 @@ function mustBeTurn(room, member) {
 
 const actions = {
   // Live preview of the current player's moves, so others can watch.
-  // It's sent to every player, so only well-formed tables get through.
+  // It's sent to every player, so only well-formed tables of cats this player can move get through.
   draft({ table }, room, player) {
     mustBeTurn(room, player);
-    room.draft = isTable(table) ? table : null;
+    room.draft = isTable(table) && isTheirs(room, player, table) ? table.filter((s) => s.length) : null;
     // The previous turn's glow goes out once this player starts changing the table.
     if (room.draft && !sameGroups(room.table, room.draft)) room.lastPlayed = [];
     startIdle(room); // moving a cat counts as not idle
