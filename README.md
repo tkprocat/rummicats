@@ -34,7 +34,8 @@ Pass settings with `-e`, e.g. `-e KAT_JOKE=1`.
 ### Games survive restarts
 
 Games in progress are saved to `/data` at the start of every turn, one file per room. After a restart or an update,
-each game comes back at the start of the turn it was on: that player starts their turn again with a fresh timer,
+each game comes back at the start of the turn it was on: that player starts their turn again with a fresh timer once
+someone has the room open,
 and everyone's browser reconnects by itself. Rooms still in the lobby, finished games, and chat or avatar changes
 made since the turn began are not kept.
 
@@ -160,6 +161,7 @@ Smoky and Pinky. Two rainbow **Wild** cats (★) are jokers.
 - Each turn you either play at least one cat from your paws, or draw a cat. Drawing ends your turn.
 - Optional turn timer (host picks 1, 2 or 3 minutes before starting). If time runs out your moves are undone and you draw a cat, or 3 cats if you left the table invalid.
 - Optional idle timer (host picks 30 seconds to 5 minutes). Moving a cat restarts it; if you don't move one in time, your moves are undone and you draw a cat, as when the turn timer runs out. With an empty pile an idle turn counts as a pass. Bots never get one.
+- Both timers pause while nobody has the room open, and carry on with the time that was left when someone comes back.
 - The host's timer picks show up for everyone straight away under **📜 Rules** next to the invite link, along with these rules. Both countdowns show at the top right during a turn.
 - When the pile is empty, you pass; if everyone passes, the lowest hand wins.
 - First to empty their paws wins.
@@ -219,7 +221,7 @@ node --test
 - `test/turn-timers.test.js`: what a player draws when the turn or idle timer ends their turn, with either or both set
 - `test/bot.test.js`: bot strategy cases, plus 40 whole 4-bot games where every move must pass the rule check
 - `test/leaderboard.test.js`: scoring, which games count, standings, saving, and the leaderboard endpoint
-- `test/away.test.js`: away players drawing automatically, reconnecting in time, and spectators coming and going
+- `test/away.test.js`: away players drawing automatically, reconnecting in time, spectators coming and going, and timers pausing in an empty room
 - `test/chat-links.test.js`: which YouTube links get a player, and the player address built from them
 - `test/chat-events.test.js`: chat sent on its own over the event stream, never inside game updates
 - `test/chat-images.test.js`: chat images: which files count, uploading, fetching, and how long they're kept

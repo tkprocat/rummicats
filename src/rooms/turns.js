@@ -95,11 +95,14 @@ function botTurn(room, bot) {
 
 // Turn timer (optional). When it runs out the moves are undone and the player draws:
 // 3 cats if they left the table invalid, otherwise 1, like the official 2-minute rule.
-function startClock(room) {
+// Like the idle timer below, it only runs while someone has the room open (see connectionsChanged).
+function startClock(room, ms = room.turnLimit * 1000) {
   clearTimeout(room.clock);
   room.turnEnds = null;
-  if (!room.turnLimit || room.over) return;
-  room.turnEnds = Date.now() + room.turnLimit * 1000;
+  room.turnLeft = null;
+  if (!room.turnLimit || !room.started || room.over) return;
+  if (!humanWatching(room)) { room.turnLeft = ms; return; }
+  room.turnEnds = Date.now() + ms;
   room.clock = setTimeout(() => {
     // An exception in a timer would take the whole server down, so contain it to this room.
     try {
@@ -114,19 +117,21 @@ function startClock(room) {
     } catch (e) {
       console.error(`Turn timer failed in room ${room.code}:`, e);
     }
-  }, room.turnLimit * 1000);
+  }, ms);
 }
 
 // Idle timer (optional). It starts again every time the player moves a cat; if they don't move one for that long,
 // their moves are undone and they draw a cat, like running out of time on the turn timer, so sitting a turn out
 // never beats playing. With an empty pile it counts as a pass, so a game where nobody can play still ends. Bots
 // never sit idle, so their turns don't get one.
-function startIdle(room) {
+function startIdle(room, ms = room.idleLimit * 1000) {
   clearTimeout(room.idleClock);
   room.idleEnds = null;
+  room.idleLeft = null;
   const player = room.players[room.turn];
   if (!room.idleLimit || !room.started || room.over || !player || player.bot) return;
-  room.idleEnds = Date.now() + room.idleLimit * 1000;
+  if (!humanWatching(room)) { room.idleLeft = ms; return; }
+  room.idleEnds = Date.now() + ms;
   const turnId = room.turnId;
   room.idleClock = setTimeout(() => {
     try {
@@ -139,7 +144,21 @@ function startIdle(room) {
     } catch (e) {
       console.error(`Idle timer failed in room ${room.code}:`, e);
     }
-  }, room.idleLimit * 1000);
+  }, ms);
+}
+
+// Call whenever someone opens or closes the room. When the last person leaves, the turn and idle timers pause, so an
+// abandoned game doesn't play itself out and end up on the leaderboard. They carry on with the time that was left
+// when someone comes back, so a refresh never buys extra time.
+function connectionsChanged(room) {
+  if (humanWatching(room)) {
+    if (room.turnLeft !== null) startClock(room, room.turnLeft);
+    if (room.idleLeft !== null) startIdle(room, room.idleLeft);
+  } else {
+    if (room.turnEnds) startClock(room, Math.max(0, room.turnEnds - Date.now()));
+    if (room.idleEnds) startIdle(room, Math.max(0, room.idleEnds - Date.now()));
+  }
+  scheduleBot(room);
 }
 
 // Draw n cats and end the turn. With an empty pile the turn counts as a pass.
@@ -164,8 +183,8 @@ function finish(room, winner, why) {
   clearTimeout(room.clock);
   clearTimeout(room.botTimer);
   clearTimeout(room.idleClock);
-  room.turnEnds = null;
-  room.idleEnds = null;
+  room.turnEnds = room.turnLeft = null;
+  room.idleEnds = room.idleLeft = null;
   room.awayEnds = null;
   room.autoTurn = null;
   log(room, `🏆 ${winner.name} wins! ${why}`);
@@ -232,4 +251,4 @@ const actions = {
   },
 };
 
-module.exports = { actions, scheduleBot, startClock, startIdle };
+module.exports = { actions, scheduleBot, connectionsChanged, startClock, startIdle };

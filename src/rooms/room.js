@@ -12,8 +12,9 @@ const members = (room) => [...room.players, ...room.spectators];
 function newRoom(code) {
   return {
     code, players: [], spectators: [], host: null, started: false, over: null, turn: 0, turnId: 0,
-    pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, images: new Map(), imageBytes: 0, passes: 0, turnLimit: 0, turnEnds: null, clock: null, botTimer: null,
-    idleLimit: 0, idleEnds: null, idleClock: null, awayEnds: null, autoTurn: null, lastActive: Date.now(), glow: true, lastPlayed: [],
+    pool: [], table: [], draft: null, log: [], chat: [], chatId: 0, images: new Map(), imageBytes: 0, passes: 0, turnLimit: 0, turnEnds: null, turnLeft: null, clock: null, botTimer: null,
+    idleLimit: 0, idleEnds: null, idleLeft: null, idleClock: null, awayEnds: null, autoTurn: null, lastActive: Date.now(), glow: true, lastPlayed: [],
+    // turnEnds and idleEnds are when a running timer goes off; turnLeft and idleLeft are the ms left on a paused one.
     public: false, // listed in the lobby (see openRooms) for anyone to join, or watch once it has started
   };
 }

@@ -7,7 +7,7 @@ const ChatImages = require('./chat/images');
 const storage = require('./storage');
 const { useStore, useLeaderboard } = storage;
 const { actions, rooms, config, restoreRooms, findMember } = require('./rooms');
-const { scheduleBot } = require('./rooms/turns');
+const { connectionsChanged } = require('./rooms/turns');
 const { shownAvatar, broadcast, viewFor } = require('./rooms/views');
 const { chatEvent, postImage, cleanChat, chatFor } = require('./chat');
 
@@ -63,13 +63,13 @@ const server = http.createServer(async (req, res) => {
     member.awayTurns = 0; // back: a later absence draws again before it skips
     room.lastActive = Date.now();
     res.write(chatEvent(room, member)); // the chat so far, to this page only
+    connectionsChanged(room); // timers, bots and away draws pause while nobody is watching; pick up again. A returning player cancels their own away draw.
     broadcast(room);
-    scheduleBot(room); // bots (and away draws) pause while nobody is watching; pick up again. A returning player cancels their own away draw.
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
     req.on('close', () => {
       clearInterval(ping);
       member.clients.delete(res);
-      scheduleBot(room); // the player whose turn it is may have just gone away, or nobody is left watching
+      connectionsChanged(room); // the player whose turn it is may have just gone away, or nobody is left watching
       broadcast(room);
     });
     return;

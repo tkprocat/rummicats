@@ -186,3 +186,49 @@ test('an away player draws for 3 missed turns in a row, then is skipped without 
   await waitFor(() => room.turnId !== turnId);
   assert.strictEqual(mover.hand.length, start + 4);
 });
+
+// ---- The turn and idle timers while nobody has the room open ----
+
+// Two people with the room open and a timer in seconds, shorter than the host could pick.
+async function timedGame(limits) {
+  const { code } = actions.create({ name: 'Ann' });
+  actions.join({ code, name: 'Bob' });
+  const room = rooms.get(code);
+  Object.assign(room, limits);
+  const closers = [await connect(room, room.players[0]), await connect(room, room.players[1])];
+  actions.start({}, room, room.host);
+  return { room, leave: async () => { for (const close of closers) await close(); } };
+}
+
+for (const [name, limits, ends, left] of [
+  ['turn', { turnLimit: 0.4 }, 'turnEnds', 'turnLeft'],
+  ['idle', { idleLimit: 0.4 }, 'idleEnds', 'idleLeft'],
+]) {
+  test(`the ${name} timer pauses when the last person leaves, and carries on with the time left`, async () => {
+    const { room, leave } = await timedGame(limits);
+    const { turnId, pool } = { turnId: room.turnId, pool: room.pool.length };
+    assert.ok(room[ends] > Date.now());
+    await sleep(100);
+    await leave();
+    assert.strictEqual(room[ends], null, 'paused');
+    const paused = room[left];
+    assert.ok(paused > 0 && paused <= 310, `${paused} ms left`);
+    await sleep(600); // well past the limit
+    assert.strictEqual(room.turnId, turnId, 'no turn was taken');
+    assert.strictEqual(room.pool.length, pool);
+
+    await connect(room, room.players[room.turn]);
+    assert.strictEqual(room[left], null);
+    assert.ok(room[ends] <= Date.now() + paused, 'coming back does not buy extra time');
+    await waitFor(() => room.turnId !== turnId);
+  });
+}
+
+test('an abandoned game with a timer never finishes by itself', async () => {
+  const { room, leave } = await timedGame({ turnLimit: 0.05, idleLimit: 0.05 });
+  await leave();
+  room.pool = [];
+  room.passes = room.players.length - 1; // one more pass would end it
+  await sleep(300);
+  assert.strictEqual(room.over, null);
+});

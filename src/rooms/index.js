@@ -44,7 +44,7 @@ function numberedName(taken, prefix, number) {
 }
 
 // Bring back the games saved before a restart, each at the start of the turn it was on, with fresh timers.
-// Bots wait as usual until someone has the room open.
+// The timers and bots wait as usual until someone has the room open.
 function restoreRooms() {
   const { store } = storage;
   if (!store) return 0;
