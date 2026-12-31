@@ -58,6 +58,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Ask the server to pull the new image now. If this fails, its hourly update check picks the image up instead.
+      - name: Update the live game
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-all-errors \
+            -H "X-Deploy-Key: $DEPLOY_KEY" -H 'Content-Type: application/json' \
+            -d '{"app":"rummicats"}' "$DEPLOY_URL"
+
       # Count complete builds, not the untagged platform and attestation manifests they reference.
       # Exclude latest before counting the ten previous builds. Fork PRs lack package access.
       - name: Keep latest and ten previous images (dry run on pull requests)
